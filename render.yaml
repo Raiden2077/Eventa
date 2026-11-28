@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: eventa-mvp
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: EVENTA_DATA_DIR
+        value: /app/data

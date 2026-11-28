@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EVENTA // ВСЕ ДВИЖИ КАМПУСА В ОДНОМ МЕСТЕ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Unbounded:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+  <!-- ==================== 1. БЕГУЩАЯ СТРОКА (MARQUEE) ==================== -->
+  <div class="marquee-wrap">
+    <div class="animate-marquee">
+      <span class="marquee-item"><span class="marquee-pill">LIVE // ВУЗ</span> ПАРЫ ЗАКОНЧИЛИСЬ — НАЧИНАЕТСЯ ДВИЖ • ИЩЕМ БЭКЕНДЕРА ДО УТРА • ВПИСКА НА ХАКАТОН • КТО В КАЧАЛКУ ПОСЛЕ ЛАБ? • НИКАКОЙ ДУШНОТЫ •</span>
+      <span class="marquee-item"><span class="marquee-pill">LIVE // ВУЗ</span> ПАРЫ ЗАКОНЧИЛИСЬ — НАЧИНАЕТСЯ ДВИЖ • ИЩЕМ БЭКЕНДЕРА ДО УТРА • ВПИСКА НА ХАКАТОН • КТО В КАЧАЛКУ ПОСЛЕ ЛАБ? • НИКАКОЙ ДУШНОТЫ •</span>
+    </div>
+  </div>
+
+  <!-- ==================== ШАПКА-ЗИН (NAVBAR) ==================== -->
+  <header class="container header-wrap">
+    <div class="navbar shadow-brutal">
+      <a href="#" class="brand-link">
+        <div class="brand-stamp shadow-brutal-sm">E!</div>
+        <div>
+          <span class="brand-title">EVENTA</span>
+          <span class="brand-tag">CAMPUS ZINE // MVP</span>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#afisha-section" class="nav-link">АФИША</a>
+        <a href="#wall-section" class="nav-link">НАЙТИ НАПАРНИКА</a>
+        <button type="button" onclick="openOrganizerModal()" class="nav-link nav-link-dark">📊 ДЛЯ ОРГОВ</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="profilePillBtn" onclick="openProfileModal()" class="brutal-btn btn-paper btn-sm">
+          ⚡ ПРОФИЛЬ
+        </button>
+        <button type="button" onclick="openTeamModal(null, true)" class="brutal-btn btn-paper btn-md">
+          + НАЙТИ ТИМУ
+        </button>
+        <button type="button" onclick="openCreateEventModal()" class="brutal-btn btn-lime btn-md">
+          + ЗАКИНУТЬ ИВЕНТ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-stack">
+
+    <!-- ==================== 2. ГРОТЕСКНЫЙ HERO-БЛОК ==================== -->
+    <section class="hero-card shadow-brutal-lg">
+      <div class="hero-sticker sticker-top-left shadow-brutal-sm">🚫 БЕЗ ДЕКАНАТА</div>
+      <div class="hero-sticker sticker-top-right shadow-brutal-sm">⚡ 100% ТРУ СТУДЕНТЫ</div>
+      <div class="hero-sticker sticker-bottom-right shadow-brutal-sm">🔥 +1 В КОМАНДУ ЗА 5 МИНУТ</div>
+
+      <div class="hero-grid">
+        <div>
+          <div class="hero-eyebrow">ХВАТИТ ТУХНУТЬ В ОБЩАГЕ // ГЛАВНАЯ ДОСКА КАМПУСА</div>
+
+          <h1 class="hero-title">
+            ВСЕ ДВИЖИ <br />
+            <span class="hero-highlight shadow-brutal-sm">КАМПУСА</span><br />
+            В ОДНОМ МЕСТЕ
+          </h1>
+
+          <p class="hero-subtitle">
+            Забудь про <span class="hero-strike">скучные рассылки старост</span> и 50 мертвых чатов. Все хакатоны, ночные тусы, катки и поиск тиммейтов — на одной стене.
+          </p>
+
+          <div class="hero-search-row">
+            <input
+              id="heroSearchInput"
+              type="text"
+              placeholder="НАЙТИ ХАКАТОН, ТУСУ, КОРПУС ИЛИ РОЛЬ..."
+              class="zine-input hero-search-input shadow-brutal-sm"
+            />
+            <button type="button" onclick="scrollToAfisha()" class="brutal-btn btn-electric btn-lg" style="height: 54px; flex-shrink: 0;">
+              СМОТРЕТЬ АФИШУ →
+            </button>
+          </div>
+
+          <div class="hero-cta-row">
+            <button type="button" onclick="openTeamModal(null, true)" class="brutal-btn btn-lime btn-lg">
+              НАЙТИ ТИМУ 🔥
+            </button>
+            <button type="button" onclick="openCreateEventModal()" class="brutal-btn btn-ink btn-lg">
+              ⚡ ЗАКИНУТЬ СВОЙ ИВЕНТ
+            </button>
+          </div>
+        </div>
+
+        <!-- Правая колонка: LIVE СВОДКА (реальные числа из БД) -->
+        <div>
+          <div class="live-poster shadow-brutal">
+            <div class="live-poster-head">
+              <span class="live-badge">LIVE СВОДКА</span>
+              <span class="font-mono" style="font-weight: 700; font-size: 12px;">CAMPUS // LIVE</span>
+            </div>
+
+            <div class="stat-box-light">
+              <div id="statEventsCount" class="stat-number" style="color: var(--electric);">0</div>
+              <div class="stat-caption">ГОРЯЧИХ ИВЕНТОВ В АФИШЕ</div>
+            </div>
+
+            <div class="stat-box-dark">
+              <div id="statTeammatesCount" class="stat-number" style="color: var(--lime);">0</div>
+              <div class="stat-caption">СТУДЕНТОВ ИЩУТ ТИММЕЙТОВ СЕЙЧАС</div>
+            </div>
+
+            <div class="stat-mini-grid">
+              <div class="stat-mini">
+                <span>УЖЕ В ДЕЛЕ</span>
+                <span id="statGoingTotal" style="color: var(--electric);">0</span>
+              </div>
+              <div class="stat-mini">
+                <span>ТИМ СОБРАНО</span>
+                <span id="statFormedTeams" style="color: var(--electric);">0</span>
+              </div>
+            </div>
+
+            <button type="button" onclick="openTeamModal(null, false)" class="brutal-btn btn-lime btn-md" style="width: 100%;">
+              СМОТРЕТЬ ВСЕ АНКЕТЫ ТИМ →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. АФИША МЕРОПРИЯТИЙ ==================== -->
+    <section id="afisha-section" style="scroll-margin-top: 64px;">
+      <div class="section-head">
+        <div>
+          <div class="section-tag">НЕ ПРОСПИ ДЕДЛАЙН</div>
+          <h2 class="section-title">АФИША УНИВЕРА</h2>
+        </div>
+
+        <label class="urgent-toggle shadow-brutal-sm zine-hatch">
+          <input type="checkbox" id="urgentTeamToggle" class="hidden" />
+          <div class="toggle-track">
+            <div class="toggle-thumb"></div>
+          </div>
+          <span class="font-display" style="font-weight: 900; font-size: 13px; text-transform: uppercase;">
+            ГОРИТ ПОИСК ТИМЫ 🔥
+          </span>
+        </label>
+      </div>
+
+      <div id="filterStickers" class="filter-stickers"></div>
+
+      <div id="eventsPosterGrid" class="cards-grid"></div>
+
+      <div id="emptyStateBox" class="empty-box shadow-brutal zine-hatch hidden">
+        <div class="empty-headline">ПУСТО, КАК В КОШЕЛЬКЕ ДО СТИПЕНДИИ!</div>
+        <p style="font-weight: 700; max-width: 440px; margin: 16px auto;">
+          По таким фильтрам движей пока нет. Сбрось наклейки или закинь свой ивент первым!
+        </p>
+        <button type="button" onclick="resetAllFilters()" class="brutal-btn btn-electric btn-md">
+          СБРОСИТЬ ФИЛЬТРЫ
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 4. СТЕНА ПОИСКА НАПАРНИКОВ ==================== -->
+    <section id="wall-section" style="scroll-margin-top: 64px;">
+      <div class="wall-box shadow-brutal-lg">
+        <div class="wall-header">
+          <div>
+            <span class="hero-eyebrow" style="background: var(--electric); transform: rotate(-1deg); margin-bottom: 10px;">
+              ДОСКА ОБЪЯВЛЕНИЙ В ОБЩАГЕ
+            </span>
+            <h2 class="section-title" style="color: var(--paper);">
+              СТЕНА <span style="display: inline-block; background: var(--lime); color: var(--ink); padding: 2px 10px; border-radius: 12px; transform: rotate(1deg);">НАПАРНИКОВ</span>
+            </h2>
+          </div>
+
+          <button type="button" onclick="openTeamModal(null, true)" class="brutal-btn btn-lime btn-lg btn-white-shadow" style="flex-shrink: 0;">
+            + ПОВЕСИТЬ СВОЙ СТИКЕР
+          </button>
+        </div>
+
+        <!-- Фильтр на стене напарников -->
+        <div class="wall-controls">
+          <div class="wall-tabs" id="wallStatusTabs">
+            <button type="button" onclick="setWallStatusFilter('active')" id="wallTabActive" class="brutal-btn btn-lime btn-sm btn-white-shadow">
+              ИЩУТ ТИМУ
+            </button>
+            <button type="button" onclick="setWallStatusFilter('found')" id="wallTabFound" class="brutal-btn btn-paper btn-sm btn-white-shadow">
+              ТИМА СОБРАНА ✓
+            </button>
+            <button type="button" onclick="setWallStatusFilter('all')" id="wallTabAll" class="brutal-btn btn-paper btn-sm btn-white-shadow">
+              ВСЕ СТИКЕРЫ
+            </button>
+          </div>
+
+          <input
+            id="wallSearchInput"
+            type="text"
+            placeholder="Поиск по роли, стеку или ивенту..."
+            class="wall-search"
+          />
+        </div>
+
+        <div id="teammatesWallGrid" class="cards-grid" style="margin-top: 4px;"></div>
+
+        <div id="wallEmptyBox" class="hidden" style="border: 3px dashed var(--paper); border-radius: 16px; padding: 28px; text-align: center; font-weight: 700;">
+          По этому фильтру стикеров пока нет. Повесь первый запрос или переключи вкладку!
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== ФУТЕР ==================== -->
+  <footer id="about-footer" class="container footer-wrap">
+    <div class="footer-card shadow-brutal">
+      <div>
+        <div class="font-display" style="font-weight: 900; font-size: 18px; text-transform: uppercase;">
+          EVENTA // СДЕЛАНО СТУДЕНТАМИ ДЛЯ СТУДЕНТОВ
+        </div>
+        <div style="font-size: 13px; font-weight: 700; margin-top: 4px;">
+          Живой MVP: события, отметки участия, поиск команды и аналитика кампуса сохраняются на сервере.
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+        <button type="button" onclick="openOrganizerModal()" class="brutal-btn btn-paper btn-sm">
+          📊 АНАЛИТИКА И ОТЧЕТ ДЛЯ ВУЗА
+        </button>
+        <div class="font-display" style="font-weight: 900; font-size: 12px; text-transform: uppercase; background: var(--lime); color: var(--ink); border: 2px solid var(--ink); padding: 7px 12px; border-radius: 8px;">
+          БЕЗ ДУШНОТЫ 🔥
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== МОДАЛКА: ПОИСК ТИМЫ НА СОБЫТИЕ ==================== -->
+  <div id="teamModal" class="modal-backdrop hidden">
+    <div class="modal-box modal-lg shadow-brutal-lg">
+      <div class="modal-head" style="background: var(--electric); color: var(--paper);">
+        <div>
+          <span id="teamModalTag" class="live-badge">ПОИСК ТИММЕЙТОВ</span>
+          <h3 id="teamModalTitle" class="font-display" style="margin: 6px 0 0; font-weight: 900; font-size: 18px; text-transform: uppercase;">
+            ВСЕ АНКЕТЫ КАМПУСА
+          </h3>
+        </div>
+        <button type="button" onclick="closeTeamModal()" class="brutal-btn btn-ink modal-close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <h4 class="font-display" style="margin: 0; font-weight: 900; font-size: 13px; text-transform: uppercase;">
+            КТО УЖЕ В ПОИСКЕ:
+          </h4>
+          <span id="teamModalCounter" class="live-badge">0 АНКЕТ</span>
+        </div>
+
+        <div id="teamModalList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+
+        <div class="form-box shadow-brutal-sm zine-hatch">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="live-badge">+ НОВАЯ АНКЕТА</span>
+            <h4 class="font-display" style="margin: 0; font-weight: 900; font-size: 13px; text-transform: uppercase;">
+              ВПИСАТЬСЯ В ПОИСК ТИМЫ
+            </h4>
+          </div>
+
+          <form id="teamRequestForm" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="formTeamEvent">КУДА ИДЕМ (ИВЕНТ)</label>
+                <select id="formTeamEvent" required class="zine-select"></select>
+              </div>
+              <div>
+                <label class="field-label" for="formTeamAuthor">КТО ТЫ (ИМЯ, КУРС)</label>
+                <input id="formTeamAuthor" type="text" required maxlength="60" placeholder="Напр.: Саня, 2 курс ИВТ" class="zine-input" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="formTeamRole">ТЕГ РОЛИ / КОГО ИЩЕШЬ</label>
+                <input id="formTeamRole" type="text" required maxlength="45" placeholder="Напр.: Бэкендер на костылях" class="zine-input" />
+              </div>
+              <div>
+                <label class="field-label" for="formTeamTg">ТВОЙ @TELEGRAM</label>
+                <input id="formTeamTg" type="text" required maxlength="40" placeholder="@student_dev" class="zine-input" />
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="formTeamBio">КОММЕНТ БЕЗ ДУШНОТЫ</label>
+              <input id="formTeamBio" type="text" required maxlength="240" placeholder="Напр.: Пишу на Python и C#, тащу пиццу и питч" class="zine-input" />
+            </div>
+
+            <button type="submit" class="brutal-btn btn-lime btn-md" style="width: 100%;">
+              ЗАКИНУТЬ АНКЕТУ НА СТЕНУ 🔥
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: ЗАКИНУТЬ СВОЙ ИВЕНТ ==================== -->
+  <div id="createEventModal" class="modal-backdrop hidden">
+    <div class="modal-box modal-md shadow-brutal-lg">
+      <div class="modal-head" style="background: var(--ink); color: var(--paper);">
+        <div>
+          <span class="live-badge">НОВАЯ АФИША (&lt; 2 МИНУТ)</span>
+          <h3 class="font-display" style="margin: 6px 0 0; font-weight: 900; font-size: 20px; text-transform: uppercase;">
+            ЗАКИНУТЬ СВОЙ ИВЕНТ
+          </h3>
+        </div>
+        <button type="button" onclick="closeCreateEventModal()" class="brutal-btn btn-paper modal-close">✕</button>
+      </div>
+
+      <form id="createEventForm" class="modal-body" style="gap: 14px;">
+        <div>
+          <label class="field-label" for="newEventTitle">НАЗВАНИЕ ДВИЖА *</label>
+          <input id="newEventTitle" type="text" required maxlength="110" placeholder="Напр.: НОЧНОЙ ТУРНИР ПО FIFA В ОБЩАГЕ №4" class="zine-input" />
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="newEventCategory">КАТЕГОРИЯ *</label>
+            <select id="newEventCategory" class="zine-select">
+              <option value="ХАКАТОНЫ">ХАКАТОНЫ</option>
+              <option value="ТУСЫ И КЛУБЫ">ТУСЫ И КЛУБЫ</option>
+              <option value="СПОРТ">СПОРТ</option>
+              <option value="ЛЕКЦИИ И НАУКА">ЛЕКЦИИ И НАУКА</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="newEventDate">КОГДА *</label>
+            <input id="newEventDate" type="text" required maxlength="50" placeholder="Напр.: ПТ, 22:00" class="zine-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" for="newEventLocation">ЛОКАЦИЯ / КОРПУС *</label>
+          <input id="newEventLocation" type="text" required maxlength="100" placeholder="Напр.: Главный корпус, коворкинг / Общага №2" class="zine-input" />
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="newEventOrganizer">КТО ОРГАНИЗУЕТ (НЕОБЯЗАТЕЛЬНО)</label>
+            <input id="newEventOrganizer" type="text" maxlength="60" placeholder="Напр.: СНО / IT-клуб" class="zine-input" />
+          </div>
+          <div>
+            <label class="field-label" for="newEventDescription">ОДНОЙ СТРОКОЙ ПРО ДВИЖ</label>
+            <input id="newEventDescription" type="text" maxlength="220" placeholder="Формат, пицца, призы..." class="zine-input" />
+          </div>
+        </div>
+
+        <label style="display: flex; align-items: center; gap: 10px; background: var(--paper); border: 3px dashed var(--ink); padding: 12px; border-radius: 12px; cursor: pointer;">
+          <input id="newEventNeedTeam" type="checkbox" checked style="width: 20px; height: 20px; accent-color: var(--electric);" />
+          <span class="font-display" style="font-weight: 700; font-size: 11px; text-transform: uppercase;">
+            НУЖНЫ ЛЮДИ В ТИМУ (ПОВЕСИТЬ ЯРКУЮ ПЛАШКУ)
+          </span>
+        </label>
+
+        <button type="submit" class="brutal-btn btn-lime btn-lg" style="width: 100%;">
+          ОПУБЛИКОВАТЬ НА ДОСКЕ 🚀
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: БЫСТРЫЙ ПРОФИЛЬ СТУДЕНТА ==================== -->
+  <div id="profileModal" class="modal-backdrop hidden">
+    <div class="modal-box modal-sm shadow-brutal-lg">
+      <div class="modal-head" style="background: var(--lime); color: var(--ink);">
+        <div>
+          <span class="hero-eyebrow">TELEGRAM-PASS // БЕЗ ПАРОЛЕЙ</span>
+          <h3 class="font-display" style="margin: 6px 0 0; font-weight: 900; font-size: 18px; text-transform: uppercase;">
+            ТВОЙ СТУДЕНЧЕСКИЙ ПРОФИЛЬ
+          </h3>
+        </div>
+        <button type="button" onclick="closeProfileModal()" class="brutal-btn btn-ink modal-close">✕</button>
+      </div>
+
+      <form id="profileForm" class="modal-body" style="gap: 14px;">
+        <p style="margin: 0; font-size: 13px; font-weight: 700; line-height: 1.4;">
+          Не нужна регистрация ради регистрации: сохрани имя и @Telegram один раз — они автоматически подставятся в анкеты поиска тимы и отметки «Я в деле!».
+        </p>
+
+        <div>
+          <label class="field-label" for="profileNameInput">КАК ТЕБЯ ЗОВУТ (ИМЯ, КУРС)</label>
+          <input id="profileNameInput" type="text" maxlength="60" placeholder="Напр.: Даня, 2 курс ПИ" class="zine-input" />
+        </div>
+
+        <div>
+          <label class="field-label" for="profileTgInput">ТВОЙ @TELEGRAM</label>
+          <input id="profileTgInput" type="text" maxlength="40" placeholder="@username" class="zine-input" />
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+          <button type="submit" class="brutal-btn btn-electric btn-md" style="flex: 1;">
+            СОХРАНИТЬ ПРОФИЛЬ ✓
+          </button>
+          <button type="button" onclick="clearStudentProfile()" class="brutal-btn btn-paper btn-md">
+            СБРОСИТЬ
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: КАБИНЕТ ОРГАНИЗАТОРА И ВУЗА ==================== -->
+  <div id="organizerModal" class="modal-backdrop hidden">
+    <div class="modal-box modal-xl shadow-brutal-lg">
+      <div class="modal-head" style="background: var(--ink); color: var(--paper);">
+        <div>
+          <span class="live-badge">B2G // ОРГАНИЗАТОРЫ И АНАЛИТИКА</span>
+          <h3 class="font-display" style="margin: 6px 0 0; font-weight: 900; font-size: 18px; text-transform: uppercase;">
+            ПУЛЬС КАМПУСА И ЧЕК-ИН УЧАСТНИКОВ
+          </h3>
+        </div>
+        <button type="button" onclick="closeOrganizerModal()" class="brutal-btn btn-paper modal-close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="organizerKpiGrid" class="kpi-grid"></div>
+
+        <div class="form-grid-2">
+          <!-- Статистика по категориям -->
+          <div class="form-box shadow-brutal-sm">
+            <h4 class="font-display" style="margin: 0; font-weight: 900; font-size: 13px; text-transform: uppercase;">
+              АКТИВНОСТЬ ПО НАПРАВЛЕНИЯМ
+            </h4>
+            <div id="organizerCategoryBars" style="display: flex; flex-direction: column; gap: 12px;"></div>
+            <a href="/api/organizer/report.csv" class="brutal-btn btn-lime btn-md" style="margin-top: auto;">
+              ⬇ СКАЧАТЬ ОТЧЕТ ДЛЯ ВУЗА (.CSV)
+            </a>
+          </div>
+
+          <!-- Чек-ин участников (North Star Metric) -->
+          <div class="form-box shadow-brutal-sm">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <h4 class="font-display" style="margin: 0; font-weight: 900; font-size: 13px; text-transform: uppercase;">
+                ЧЕК-ИН НА ВХОДЕ (ДОХОДИМОСТЬ)
+              </h4>
+              <span id="orgCheckInBadge" class="live-badge">0 / 0</span>
+            </div>
+
+            <select id="orgEventSelect" class="zine-select" onchange="loadOrganizerParticipants(this.value)"></select>
+
+            <div id="orgParticipantsList" style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST-ШТАМП ==================== -->
+  <div id="zineToast" class="zine-toast">
+    <div class="zine-toast-inner shadow-brutal-lime">
+      <span class="live-badge">🔥</span>
+      <span id="zineToastText">ГОТОВО!</span>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

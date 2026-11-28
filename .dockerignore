@@ -1,0 +1,10 @@
+.git/
+.vs/
+**/bin/
+**/obj/
+**/data/
+tests/
+*.pptx
+*.docx
+*.md
+eventa.html

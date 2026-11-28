@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+src/Eventa.Api/data/
+TestResults/

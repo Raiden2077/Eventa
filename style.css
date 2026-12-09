@@ -1,4 +1,4 @@
-/* ---------- Tokens ---------- */
+
 :root{
   --blue-900:#0E1B4D;
   --blue-800:#16266B;
@@ -40,7 +40,7 @@ a{ text-decoration:none; color:inherit; }
   padding: 0 40px;
 }
 
-/* ---------- Header ---------- */
+
 .site-header{
   position: sticky;
   top: 0;
@@ -100,18 +100,18 @@ transition: transform .25s ease-in-out;
 color: var(--ink);
 }
 .nav-link:hover::after{
-transform: scaleX(0.5); / Плавное полу-подчёркивание при наведении /
+transform: scaleX(0.5);
 }
 .nav-link-active{
 color: var(--blue-600);
 }
 .nav-link-active::after{
-transform: scaleX(1) !important; / Полное подчёркивание для активной секции */
+transform: scaleX(1) !important;
 }
 
 .user-btn{ background: var(--blue-100); }
 
-/* ---------- Hero ---------- */
+
 .hero{
   position: relative;
   background-color: #0E1B4D;
@@ -183,7 +183,7 @@ transform: scaleX(1) !important; / Полное подчёркивание дл�
   box-shadow: 0 14px 24px -12px rgba(47,91,255,0.55);
 }
 
-/* ---------- Search ---------- */
+
 .search-block{
   padding: 28px 0 4px;
 }
@@ -217,7 +217,7 @@ transform: scaleX(1) !important; / Полное подчёркивание дл�
   flex-shrink:0;
 }
 
-/* ---------- Filters ---------- */
+
 .filters{
   display:flex;
   gap: 10px;
@@ -249,7 +249,7 @@ transform: scaleX(1) !important; / Полное подчёркивание дл�
   color: var(--white);
 }
 
-/* ---------- Event cards ---------- */
+
 .events{
   display:grid;
   grid-template-columns: repeat(3, 1fr);
@@ -332,7 +332,7 @@ transform: scaleX(1) !important; / Полное подчёркивание дл�
   margin: 0;
 }
 
-/* ---------- Match section ---------- */
+
 .match{ padding: 50px 0 60px; }
 .match-card{
   background: var(--white);
@@ -428,7 +428,7 @@ transform: scaleX(1) !important; / Полное подчёркивание дл�
 .round-btn.reject{ border-color: #F6D6E0; }
 .round-btn.accept{ border-color: #CDEEDD; }
 
-/* ---------- Footer ---------- */
+
 .site-footer{
   background: var(--blue-900);
   margin-top: 20px;
@@ -473,7 +473,7 @@ transform: scaleX(1) !important; / Полное подчёркивание дл�
 }
 .social-btn:hover{ background: rgba(255,255,255,0.22); }
 
-/* ---------- Responsive ---------- */
+
 @media (max-width: 980px){
   .events{ grid-template-columns: repeat(2, 1fr); }
   .hero-title{ font-size: 2.6rem; }

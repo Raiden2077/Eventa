@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EVENTA // ТВОЙ ДВИЖ В УНИВЕРЕ</title>
 
-  <!-- Google Fonts: Unbounded (гротескные заголовки) + Inter -->
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS -->
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -39,7 +39,7 @@
   </script>
 
   <style>
-    /* Бумажный фон с миллиметровой сеткой */
+
     body {
       background-color: #F5F3EB;
       background-image:
@@ -50,7 +50,7 @@
       overflow-x: hidden;
     }
 
-    /* Диагональная штриховка зина */
+
     .zine-hatch {
       background-image: repeating-linear-gradient(
         -45deg,
@@ -61,7 +61,7 @@
       );
     }
 
-    /* Бегущая строка (Marquee) */
+
     @keyframes marqueeScroll {
       0% { transform: translateX(0%); }
       100% { transform: translateX(-50%); }
@@ -75,7 +75,7 @@
       animation-play-state: paused;
     }
 
-    /* Необруталистские кнопки с физическим прожиманием */
+
     .brutal-btn {
       border: 3px solid #111111;
       box-shadow: 4px 4px 0px #111111;
@@ -90,7 +90,7 @@
       box-shadow: 1px 1px 0px #111111;
     }
 
-    /* Карточка-билет с перфорацией и наклоном */
+
     .poster-card {
       border: 3px solid #111111;
       box-shadow: 6px 6px 0px #111111;
@@ -102,7 +102,7 @@
       z-index: 10;
     }
 
-    /* Перфорация билета */
+
     .ticket-perforation {
       position: relative;
       border-top: 3px dashed #111111;
@@ -125,7 +125,7 @@
       right: -13px;
     }
 
-    /* Штамп "ТЫ В СПИСКЕ" */
+
     .stamp-badge {
       border: 3px solid #111111;
       box-shadow: 3px 3px 0px #111111;
@@ -135,7 +135,7 @@
 </head>
 <body class="font-sans antialiased selection:bg-[#CCFF00] selection:text-[#111111]">
 
-  <!-- ==================== 1. БЕГУЩАЯ СТРОКА (MARQUEE) ==================== -->
+
   <div class="marquee-wrap bg-[#111111] text-[#F5F3EB] border-b-[3px] border-[#111111] py-2.5 overflow-hidden select-none sticky top-0 z-50">
     <div class="animate-marquee font-display font-black text-xs sm:text-sm tracking-wider uppercase">
       <span class="mx-4"><span class="text-[#111111] bg-[#CCFF00] px-1.5 py-0.5 rounded mr-2">LIVE // ВУЗ</span> ПАРЫ ЗАКОНЧИЛИСЬ — НАЧИНАЕТСЯ ДВИЖ • ИЩЕМ БЭКЕНДЕРА ДО УТРА • ВПИСКА НА ХАКАТОН • КТО В КАЧАЛКУ ПОСЛЕ ЛАБ? • НИКАКОЙ ДУШНОТЫ •</span>
@@ -143,11 +143,11 @@
     </div>
   </div>
 
-  <!-- ==================== ШАПКА-ЗИН (NAVBAR) ==================== -->
+
   <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-2">
     <div class="bg-[#F5F3EB] border-[3px] border-[#111111] shadow-brutal rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      
-      <!-- Логотип-штамп -->
+
+
       <a href="#" class="flex items-center gap-3 group">
         <div class="w-11 h-11 bg-[#5500FF] border-[3px] border-[#111111] shadow-brutalSm rounded-xl flex items-center justify-center font-display font-black text-xl text-[#F5F3EB] -rotate-3 group-hover:rotate-0 transition-transform">
           E!
@@ -158,7 +158,7 @@
         </div>
       </a>
 
-      <!-- Навигация -->
+
       <nav class="hidden md:flex items-center gap-4 font-display font-bold text-xs uppercase tracking-wide">
         <a href="#afisha-section" class="hover:bg-[#5500FF] hover:text-[#F5F3EB] px-3 py-1.5 rounded-lg border-2 border-transparent hover:border-[#111111] transition-all">
           АФИША
@@ -171,7 +171,7 @@
         </a>
       </nav>
 
-      <!-- Кнопки в шапке -->
+
       <div class="flex items-center gap-3">
         <button
           onclick="openTeamModal(null, true)"
@@ -191,10 +191,10 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-14">
 
-    <!-- ==================== 2. ГРОТЕСКНЫЙ HERO-БЛОК ==================== -->
+
     <section class="relative bg-[#F5F3EB] border-[3px] border-[#111111] shadow-brutalLg rounded-3xl p-6 sm:p-10 lg:p-12">
-      
-      <!-- Повернутые стикеры поверх блока (комбинация 4 цветов) -->
+
+
       <div class="hidden sm:flex items-center gap-1.5 bg-[#111111] text-[#F5F3EB] border-[3px] border-[#111111] shadow-brutalSm px-3.5 py-1.5 rounded-full font-display font-black text-xs uppercase -rotate-6 absolute -top-5 left-8 z-20">
         🚫 БЕЗ ДЕКАНАТА
       </div>
@@ -208,7 +208,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <!-- Левая колонка: гигантский заголовок и поиск -->
+
         <div class="lg:col-span-8 space-y-6">
           <div class="inline-block bg-[#111111] text-[#F5F3EB] font-display font-bold text-xs uppercase px-3 py-1 rounded-lg tracking-wider">
             ХВАТИТ ТУХНУТЬ В ОБЩАГЕ // ГЛАВНАЯ ДОСКА КАМПУСА
@@ -224,7 +224,7 @@
             Забудь про <span class="line-through decoration-[#CCFF00] decoration-[5px]">скучные рассылки старост</span> и 50 мертвых чатов. Все хакатоны, ночные тусы, катки и поиск тиммейтов — на одной стене.
           </p>
 
-          <!-- Крупная поисковая строка -->
+
           <div class="flex flex-col sm:flex-row gap-3 pt-1 max-w-2xl">
             <div class="relative flex-1">
               <input
@@ -242,7 +242,7 @@
             </button>
           </div>
 
-          <!-- Две крупные CTA кнопки -->
+
           <div class="flex flex-wrap items-center gap-4 pt-1">
             <button
               onclick="openTeamModal(null, true)"
@@ -259,7 +259,7 @@
           </div>
         </div>
 
-        <!-- Правая колонка: гротескный плакат-счетчик в стиле штампов -->
+
         <div class="lg:col-span-4">
           <div class="bg-[#5500FF] text-[#F5F3EB] border-[3px] border-[#111111] shadow-brutal rounded-2xl p-6 rotate-1 space-y-5">
             <div class="flex items-center justify-between border-b-[3px] border-[#111111] pb-3">
@@ -292,7 +292,7 @@
       </div>
     </section>
 
-    <!-- ==================== 3. ПАНЕЛЬ ФИЛЬТРОВ-НАКЛЕЕК + ТУМБЛЕР ==================== -->
+
     <section id="afisha-section" class="space-y-6 scroll-mt-16">
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
         <div>
@@ -304,7 +304,7 @@
           </h2>
         </div>
 
-        <!-- Жирный тумблер-переключатель "ГОРИТ ПОИСК ТИМЫ 🔥" (лаймовый при включении) -->
+
         <label class="inline-flex items-center gap-3.5 bg-[#F5F3EB] border-[3px] border-[#111111] shadow-brutalSm px-4 py-3 rounded-2xl cursor-pointer select-none self-start lg:self-auto zine-hatch transition-colors">
           <div class="relative inline-flex items-center">
             <input type="checkbox" id="urgentTeamToggle" class="sr-only peer" />
@@ -317,17 +317,17 @@
         </label>
       </div>
 
-      <!-- Фильтры-наклейки -->
+
       <div id="filterStickers" class="flex flex-wrap items-center gap-3">
-        <!-- Рендерится через JS -->
+
       </div>
 
-      <!-- ==================== 4. СЕТКА КАРТОЧЕК-БИЛЕТОВ ==================== -->
+
       <div id="eventsPosterGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 pt-2">
-        <!-- Рендерится через JS -->
+
       </div>
 
-      <!-- Пустое состояние -->
+
       <div id="emptyStateBox" class="hidden bg-[#F5F3EB] border-[3px] border-[#111111] shadow-brutal rounded-3xl p-10 text-center space-y-4 zine-hatch">
         <div class="inline-block bg-[#111111] text-[#F5F3EB] font-display font-black text-xl sm:text-2xl px-4 py-2 border-[3px] border-[#111111] -rotate-2">
           ПУСТО, КАК В КОШЕЛЬКЕ ДО СТИПЕНДИИ!
@@ -341,10 +341,10 @@
       </div>
     </section>
 
-    <!-- ==================== 6. СТЕНА ПОИСКА НАПАРНИКОВ (ДОСКА ОБЪЯВЛЕНИЙ) ==================== -->
+
     <section id="wall-section" class="space-y-6 scroll-mt-16 pt-4">
       <div class="bg-[#111111] text-[#F5F3EB] border-[3px] border-[#111111] shadow-brutalLg rounded-3xl p-6 sm:p-10 space-y-8">
-        
+
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-[3px] border-dashed border-[#F5F3EB]/40 pb-6">
           <div>
             <span class="inline-block bg-[#5500FF] text-[#F5F3EB] font-display font-black text-xs uppercase px-3 py-1 rounded-lg -rotate-1 mb-2">
@@ -364,16 +364,16 @@
           </button>
         </div>
 
-        <!-- Стикеры на доске -->
+
         <div id="teammatesWallGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <!-- Рендерится через JS -->
+
         </div>
       </div>
     </section>
 
   </main>
 
-  <!-- ==================== ФУТЕР ==================== -->
+
   <footer id="about-footer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div class="bg-[#5500FF] text-[#F5F3EB] border-[3px] border-[#111111] shadow-brutal rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div class="font-display font-black text-lg uppercase tracking-tight">
@@ -385,11 +385,11 @@
     </div>
   </footer>
 
-  <!-- ==================== МОДАЛЬНОЕ ОКНО: ПОИСК ТИМЫ НА СОБЫТИЕ ==================== -->
+
   <div id="teamModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#111111]/80 backdrop-blur-xs">
     <div class="bg-[#F5F3EB] border-[3px] border-[#111111] shadow-brutalLg rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-      
-      <!-- Шапка модалки -->
+
+
       <div class="bg-[#5500FF] text-[#F5F3EB] px-6 py-4 border-b-[3px] border-[#111111] flex items-center justify-between gap-4">
         <div>
           <span id="teamModalTag" class="inline-block bg-[#CCFF00] text-[#111111] font-display font-black text-[10px] uppercase px-2 py-0.5 rounded border-2 border-[#111111]">
@@ -407,10 +407,10 @@
         </button>
       </div>
 
-      <!-- Контент модалки -->
+
       <div class="p-6 overflow-y-auto space-y-6">
-        
-        <!-- Список анкет студентов -->
+
+
         <div class="space-y-3">
           <div class="flex items-center justify-between">
             <h4 class="font-display font-black text-sm uppercase text-[#111111]">КТО УЖЕ В ПОИСКЕ:</h4>
@@ -420,11 +420,11 @@
           </div>
 
           <div id="teamModalList" class="space-y-3">
-            <!-- Рендерится через JS -->
+
           </div>
         </div>
 
-        <!-- Форма добавления новой заявки -->
+
         <div class="bg-[#F5F3EB] border-[3px] border-[#111111] shadow-brutalSm rounded-2xl p-5 space-y-4 zine-hatch">
           <div class="flex items-center gap-2">
             <span class="bg-[#CCFF00] text-[#111111] border-2 border-[#111111] px-2 py-0.5 font-display font-black text-xs uppercase rounded">
@@ -438,7 +438,7 @@
               <div>
                 <label class="block font-display font-bold text-[11px] uppercase mb-1 text-[#111111]">КУДА ИДЕМ (ИВЕНТ)</label>
                 <select id="formTeamEvent" required class="w-full px-3 py-2.5 bg-[#F5F3EB] border-[3px] border-[#111111] rounded-xl font-bold text-xs text-[#111111] focus:outline-none">
-                  <!-- Опции через JS -->
+
                 </select>
               </div>
               <div>
@@ -500,10 +500,10 @@
     </div>
   </div>
 
-  <!-- ==================== МОДАЛЬНОЕ ОКНО: ЗАКИНУТЬ СВОЙ ИВЕНТ ==================== -->
+
   <div id="createEventModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#111111]/80 backdrop-blur-xs">
     <div class="bg-[#F5F3EB] border-[3px] border-[#111111] shadow-brutalLg rounded-3xl max-w-lg w-full overflow-hidden">
-      
+
       <div class="bg-[#111111] text-[#F5F3EB] px-6 py-4 border-b-[3px] border-[#111111] flex items-center justify-between">
         <div>
           <span class="bg-[#CCFF00] text-[#111111] font-display font-black text-[10px] uppercase px-2 py-0.5 rounded">
@@ -579,7 +579,7 @@
     </div>
   </div>
 
-  <!-- ==================== TOAST-ШТАМП ==================== -->
+
   <div id="zineToast" class="fixed bottom-6 right-6 z-50 translate-y-28 opacity-0 pointer-events-none transition-all duration-200">
     <div class="bg-[#111111] text-[#F5F3EB] border-[3px] border-[#CCFF00] shadow-brutalLime px-5 py-3.5 rounded-2xl font-display font-black text-xs sm:text-sm uppercase flex items-center gap-3">
       <span class="bg-[#CCFF00] text-[#111111] px-2 py-0.5 rounded text-xs">🔥</span>
@@ -587,12 +587,10 @@
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT ==================== -->
+
   <script>
-    // Категории-наклейки
     const CATEGORIES = ['ВСЕ', 'ХАКАТОНЫ', 'ТУСЫ И КЛУБЫ', 'СПОРТ', 'ЛЕКЦИИ И НАУКА'];
 
-    // Начальные мероприятия строго в 4 цветах (#F5F3EB, #111111, #5500FF, #CCFF00)
     let eventsList = [
       {
         id: 1,
@@ -674,7 +672,6 @@
       }
     ];
 
-    // Живые анкеты студентов (чередование 4 цветов палитры: #F5F3EB, #5500FF, #CCFF00, #111111)
     let teamRequests = [
       {
         id: 501,
@@ -744,7 +741,6 @@
       }
     ];
 
-    // Состояние приложения
     let selectedCategory = 'ВСЕ';
     let onlyUrgentTeam = false;
     let searchText = '';
@@ -759,7 +755,6 @@
       return found ? found.title : 'ДВИЖ КАМПУСА';
     }
 
-    // Рендер кнопок-наклеек категорий
     function renderFilterStickers() {
       const wrap = document.getElementById('filterStickers');
       wrap.innerHTML = CATEGORIES.map((cat, idx) => {
@@ -795,7 +790,6 @@
       renderEventCards();
     }
 
-    // Рендер карточек мероприятий в стиле билетов и афиш
     function renderEventCards() {
       const grid = document.getElementById('eventsPosterGrid');
       const emptyBox = document.getElementById('emptyStateBox');
@@ -829,7 +823,7 @@
             class="poster-card bg-[#F5F3EB] rounded-2xl flex flex-col justify-between overflow-hidden"
           >
             <div>
-              <!-- Верхняя плашка афиши -->
+
               <div class="${ev.bannerClass} p-5 border-b-[3px] border-[#111111] space-y-3">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <span class="${ev.catBadgeClass} border-2 px-2.5 py-0.5 rounded-md font-display font-black text-[10px] uppercase">
@@ -848,7 +842,7 @@
                 </h3>
               </div>
 
-              <!-- Детали события -->
+
               <div class="p-5 space-y-3 text-[#111111]">
                 <div class="flex items-center gap-2 font-bold text-xs sm:text-sm">
                   <span class="bg-[#111111] text-[#F5F3EB] border-2 border-[#111111] px-2 py-0.5 rounded font-display font-black text-[11px]">
@@ -864,7 +858,7 @@
                   <span class="truncate">${ev.location}</span>
                 </div>
 
-                <!-- Счетчик УЖЕ ИДУТ + штамп при нажатии -->
+
                 <div class="pt-2 flex items-center justify-between gap-2">
                   <div class="font-display font-black text-xs uppercase bg-[#F5F3EB] border-2 border-[#111111] px-3 py-1.5 rounded-xl">
                     УЖЕ ИДУТ: <span class="text-[#5500FF] text-sm">${ev.goingCount}</span>
@@ -879,7 +873,7 @@
               </div>
             </div>
 
-            <!-- Нижняя часть билета с перфорацией -->
+
             <div class="ticket-perforation bg-[#F5F3EB] p-4 grid grid-cols-2 gap-3">
               <button
                 onclick="toggleGoing(${ev.id})"
@@ -900,7 +894,6 @@
       }).join('');
     }
 
-    // Переключение участия "Я В ДЕЛЕ!"
     function toggleGoing(eventId) {
       const ev = eventsList.find(item => item.id === eventId);
       if (!ev) return;
@@ -914,7 +907,6 @@
       }
     }
 
-    // Рендер "Стены поиска напарников" внизу страницы
     function renderTeammatesWall() {
       const wall = document.getElementById('teammatesWallGrid');
       wall.innerHTML = teamRequests.map(req => {
@@ -964,7 +956,6 @@
       }).join('');
     }
 
-    // Копирование @telegram в один клик
     function copyTgContact(tg, author) {
       const el = document.createElement('textarea');
       el.value = tg;
@@ -980,7 +971,6 @@
       showZineToast(`КОНТАКТ ${tg} (${author.split(',')[0]}) СКОПИРОВАН!`);
     }
 
-    // Модальное окно поиска тимы
     function openTeamModal(eventId = null, focusForm = false) {
       activeModalEventId = eventId;
       const modal = document.getElementById('teamModal');
@@ -1058,7 +1048,6 @@
       `).join('');
     }
 
-    // Отправка новой анкеты в команду
     document.getElementById('teamRequestForm').addEventListener('submit', function(e) {
       e.preventDefault();
 
@@ -1091,7 +1080,6 @@
 
       teamRequests.unshift(newSticker);
 
-      // Обновляем счетчик в Hero
       const statEl = document.getElementById('statTeammatesCount');
       statEl.textContent = parseInt(statEl.textContent, 10) + 1;
 
@@ -1105,7 +1093,6 @@
       showZineToast('СТИКЕР ПОВЕШЕН НА СТЕНУ! ЖДИ СООБЩЕНИЙ В TG');
     });
 
-    // Модалка "ЗАКИНУТЬ СВОЙ ИВЕНТ"
     function openCreateEventModal() {
       const modal = document.getElementById('createEventModal');
       modal.classList.remove('hidden');
@@ -1150,7 +1137,6 @@
 
       eventsList.unshift(newEvent);
 
-      // Обновляем счетчик ивентов
       const statEvents = document.getElementById('statEventsCount');
       statEvents.textContent = eventsList.length;
 
@@ -1162,7 +1148,6 @@
       showZineToast('НОВЫЙ ДВИЖ ОПУБЛИКОВАН В АФИШЕ!');
     });
 
-    // Поиск и тумблер
     document.getElementById('heroSearchInput').addEventListener('input', function(e) {
       searchText = e.target.value;
       renderEventCards();
@@ -1177,7 +1162,6 @@
       document.getElementById('afisha-section').scrollIntoView({ behavior: 'smooth' });
     }
 
-    // Toast-уведомление
     let toastTimer;
     function showZineToast(text) {
       const toast = document.getElementById('zineToast');
@@ -1192,7 +1176,6 @@
       }, 3000);
     }
 
-    // Закрытие модалок по клику вне окна
     document.getElementById('teamModal').addEventListener('click', function(e) {
       if (e.target === this) closeTeamModal();
     });
@@ -1200,7 +1183,6 @@
       if (e.target === this) closeCreateEventModal();
     });
 
-    // Старт
     window.addEventListener('DOMContentLoaded', () => {
       renderFilterStickers();
       renderEventCards();

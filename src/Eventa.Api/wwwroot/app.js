@@ -35,7 +35,6 @@ function getStudentProfile() {
     if (raw) return JSON.parse(raw);
   } catch (_) {}
 
-  // Telegram Mini App auto-detection (Roadmap Stage 2 readiness)
   const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe
     ? window.Telegram.WebApp.initDataUnsafe.user
     : null;
@@ -79,7 +78,6 @@ function authHeaders(extra = {}) {
   return headers;
 }
 
-// ASCII-safe header helper so Cyrillic profile names never fail fetch header checks
 function encodeHeaderUtf8(str) {
   return str.replace(/[^\x20-\x7E]/g, '?');
 }
@@ -553,7 +551,6 @@ function fallbackCopyText(text) {
   document.body.removeChild(el);
 }
 
-// ==================== МОДАЛКА ПОИСКА ТИМЫ ====================
 function openTeamModal(eventId = null, focusForm = false) {
   state.activeModalEventId = eventId;
   const modal = document.getElementById('teamModal');
@@ -665,7 +662,6 @@ document.getElementById('teamRequestForm').addEventListener('submit', async func
       body: JSON.stringify({ eventId, author, roleTag, bio, telegram })
     });
 
-    // Save profile quietly for zero-friction reuse
     saveStudentProfile({ name: author, telegram: created.telegram });
 
     state.teamRequests.unshift(created);
@@ -699,7 +695,6 @@ async function toggleTeamRequestStatus(requestId, nextStatus) {
     const idx = state.teamRequests.findIndex(r => r.id === requestId);
     if (idx !== -1) state.teamRequests[idx] = updated;
 
-    // Reload events to keep activeTeamCount & hasTeamCall exact
     const freshEvents = await apiRequest('/api/events', { method: 'GET' });
     state.events = freshEvents;
     await refreshSummary();
@@ -726,7 +721,6 @@ async function deleteTeamRequest(requestId) {
   }
 }
 
-// ==================== МОДАЛКА: ЗАКИНУТЬ СВОЙ ИВЕНТ ====================
 function openCreateEventModal() {
   document.getElementById('createEventModal').classList.remove('hidden');
   setTimeout(() => document.getElementById('newEventTitle').focus(), 80);
@@ -770,7 +764,6 @@ document.getElementById('createEventForm').addEventListener('submit', async func
   }
 });
 
-// ==================== МОДАЛКА: БЫСТРЫЙ ПРОФИЛЬ ====================
 function openProfileModal() {
   const profile = getStudentProfile();
   document.getElementById('profileNameInput').value = profile.name || '';
@@ -802,7 +795,6 @@ function clearStudentProfile() {
   showZineToast('ПРОФИЛЬ ОЧИЩЕН');
 }
 
-// ==================== МОДАЛКА: КАБИНЕТ ОРГАНИЗАТОРА ====================
 async function openOrganizerModal() {
   document.getElementById('organizerModal').classList.remove('hidden');
   await refreshSummary();
@@ -919,7 +911,6 @@ async function refreshSummary() {
   } catch (_) {}
 }
 
-// ==================== НАВИГАЦИЯ, ТОСТ, ХЕШ-ССЫЛКИ ====================
 let toastTimer;
 function showZineToast(text) {
   const toast = document.getElementById('zineToast');

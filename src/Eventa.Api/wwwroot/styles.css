@@ -52,7 +52,7 @@ a {
   display: none !important;
 }
 
-/* ==================== ТИПОГРАФИКА И УТИЛИТЫ ==================== */
+
 .font-display {
   font-family: var(--font-display);
 }
@@ -87,7 +87,7 @@ a {
   box-shadow: 6px 6px 0px #CCFF00;
 }
 
-/* ==================== БЕГУЩАЯ СТРОКА ==================== */
+
 @keyframes marqueeScroll {
   0% { transform: translateX(0%); }
   100% { transform: translateX(-50%); }
@@ -133,7 +133,7 @@ a {
   margin-right: 8px;
 }
 
-/* ==================== КОНТЕЙНЕРЫ И ШАПКА ==================== */
+
 .container {
   max-width: 1280px;
   margin: 0 auto;
@@ -261,7 +261,7 @@ a {
   gap: 10px;
 }
 
-/* ==================== НЕОБРУТАЛИСТСКИЕ КНОПКИ ==================== */
+
 .brutal-btn {
   border: 3px solid var(--ink);
   box-shadow: 4px 4px 0px var(--ink);
@@ -343,7 +343,7 @@ a {
   border-radius: 12px;
 }
 
-/* ==================== MAIN & HERO ==================== */
+
 .main-stack {
   padding-top: 28px;
   padding-bottom: 40px;
@@ -528,7 +528,7 @@ a {
   margin-top: 18px;
 }
 
-/* ==================== LIVE СВОДКА В HERO ==================== */
+
 .live-poster {
   background: var(--electric);
   color: var(--paper);
@@ -615,7 +615,7 @@ a {
   justify-content: space-between;
 }
 
-/* ==================== АФИША И ФИЛЬТРЫ ==================== */
+
 .section-head {
   display: flex;
   flex-direction: column;
@@ -711,7 +711,7 @@ a {
   transform: scale(1.04);
 }
 
-/* ==================== СЕТКА КАРТОЧЕК-БИЛЕТОВ ==================== */
+
 .cards-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -934,7 +934,7 @@ a {
   background: var(--lime);
 }
 
-/* Перфорация билета */
+
 .ticket-perforation {
   position: relative;
   border-top: 3px dashed var(--ink);
@@ -960,7 +960,7 @@ a {
 .ticket-perforation::before { left: -13px; }
 .ticket-perforation::after { right: -13px; }
 
-/* Пустое состояние */
+
 .empty-box {
   background: var(--paper);
   border: 3px solid var(--ink);
@@ -982,7 +982,7 @@ a {
   transform: rotate(-2deg);
 }
 
-/* ==================== СТЕНА ПОИСКА НАПАРНИКОВ ==================== */
+
 .wall-box {
   background: var(--ink);
   color: var(--paper);
@@ -1129,7 +1129,7 @@ a {
   border-radius: 8px;
 }
 
-/* ==================== ФУТЕР ==================== */
+
 .footer-wrap {
   padding: 32px 0 44px;
 }
@@ -1147,7 +1147,7 @@ a {
   gap: 14px;
 }
 
-/* ==================== МОДАЛЬНЫЕ ОКНА ==================== */
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1248,7 +1248,7 @@ a {
   }
 }
 
-/* ==================== КАБИНЕТ ОРГАНИЗАТОРА ==================== */
+
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1290,7 +1290,7 @@ a {
   background: var(--paper);
 }
 
-/* ==================== TOAST ==================== */
+
 .zine-toast {
   position: fixed;
   bottom: 24px;

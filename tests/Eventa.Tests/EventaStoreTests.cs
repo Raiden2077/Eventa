@@ -135,13 +135,11 @@ public sealed class EventaStoreTests : IDisposable
         Assert.Equal("@misha_ui", created!.Telegram);
         Assert.Equal(TeamRequestStatuses.Active, created.Status);
 
-        // Another user cannot mark it found
         var (foundOther, forbiddenOther, _, _) = await store.UpdateTeamRequestStatusAsync(
             created.Id, TeamRequestStatuses.Found, "owner-intruder", isOrganizerMode: false);
         Assert.True(foundOther);
         Assert.True(forbiddenOther);
 
-        // Owner marks team found
         var (foundOwner, forbiddenOwner, updated, errOwner) = await store.UpdateTeamRequestStatusAsync(
             created.Id, TeamRequestStatuses.Found, "owner-misha", isOrganizerMode: false);
         Assert.True(foundOwner);

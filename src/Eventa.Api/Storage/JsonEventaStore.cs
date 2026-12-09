@@ -122,7 +122,6 @@ public sealed class JsonEventaStore
 
             db.Events.Insert(0, newEvent);
 
-            // Creator automatically goes in the event list.
             if (!string.IsNullOrWhiteSpace(studentId))
             {
                 db.Participations.Add(new EventParticipation

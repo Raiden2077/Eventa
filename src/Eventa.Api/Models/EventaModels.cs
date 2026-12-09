@@ -105,7 +105,6 @@ public sealed class EventaDatabase
     public AnalyticsMetrics Analytics { get; set; } = new();
 }
 
-// Public API DTOs
 
 public sealed record EventDto(
     long Id,
@@ -178,7 +177,6 @@ public sealed record ToggleGoingResultDto(
     int GoingCount,
     AnalyticsSummaryDto Summary);
 
-// Incoming Request Payloads
 
 public sealed record CreateEventRequest(
     string? Title,

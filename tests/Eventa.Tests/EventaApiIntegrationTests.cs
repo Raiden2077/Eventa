@@ -88,7 +88,6 @@ public sealed class EventaApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task FullUserFlow_CreateEventToggleGoingPostTeamRequestAndCheckIn()
     {
-        // 1. Create event
         var createEventRes = await _client.PostAsJsonAsync("/api/events", new CreateEventRequest(
             "КАМПУС-ХАКАТОН AI",
             EventCategories.Hackathons,
@@ -104,11 +103,9 @@ public sealed class EventaApiIntegrationTests : IAsyncLifetime
         Assert.Equal(1, createdEvent!.GoingCount);
         Assert.True(createdEvent.IsGoing);
 
-        // 2. Filter events by query
         var searched = await _client.GetFromJsonAsync<List<EventDto>>("/api/events?q=405");
         Assert.Contains(searched!, e => e.Id == createdEvent.Id);
 
-        // 3. Create teammate sticker linked to new event
         var createStickerRes = await _client.PostAsJsonAsync("/api/team-requests", new CreateTeamRequest(
             createdEvent.Id,
             "Мелания, 2 курс ПИ",
@@ -121,7 +118,6 @@ public sealed class EventaApiIntegrationTests : IAsyncLifetime
         Assert.NotNull(createdSticker);
         Assert.Equal(createdEvent.Id, createdSticker!.EventId);
 
-        // 4. Mark team formed + track Telegram click
         var statusRes = await _client.PatchAsJsonAsync(
             $"/api/team-requests/{createdSticker.Id}/status",
             new UpdateTeamStatusRequest(TeamRequestStatuses.Found));
@@ -130,27 +126,23 @@ public sealed class EventaApiIntegrationTests : IAsyncLifetime
         var clickRes = await _client.PostAsJsonAsync("/api/analytics/tg-click", new { });
         Assert.Equal(HttpStatusCode.OK, clickRes.StatusCode);
 
-        // 5. Organizer checks in participant
         var checkInRes = await _client.PostAsJsonAsync(
             $"/api/events/{createdEvent.Id}/checkin",
             new CheckInParticipantRequest("integration-student", true));
         Assert.Equal(HttpStatusCode.OK, checkInRes.StatusCode);
 
-        // 6. Unauthorized user cannot delete someone else's event
         using var otherReq = new HttpRequestMessage(HttpMethod.Delete, $"/api/events/{createdEvent.Id}");
         otherReq.Headers.Add("X-Student-Id", "other-user");
         otherReq.Headers.Add("X-Owner-Token", "other-owner");
         var forbiddenRes = await _client.SendAsync(otherReq);
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenRes.StatusCode);
 
-        // 7. Export CSV report includes new event
         var csvRes = await _client.GetAsync("/api/organizer/report.csv");
         Assert.Equal(HttpStatusCode.OK, csvRes.StatusCode);
         var csvBytes = await csvRes.Content.ReadAsByteArrayAsync();
         var csvText = Encoding.UTF8.GetString(csvBytes);
         Assert.Contains("КАМПУС-ХАКАТОН AI", csvText);
 
-        // 8. Owner can delete event cleanly
         var deleteRes = await _client.DeleteAsync($"/api/events/{createdEvent.Id}");
         Assert.Equal(HttpStatusCode.NoContent, deleteRes.StatusCode);
     }

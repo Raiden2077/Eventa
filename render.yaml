@@ -13,13 +13,15 @@ services:
         value: Кафедра программной инженерии
       - key: EVENTA_UNIVERSITY_NAME
         value: БГТУ «ВОЕНМЕХ» им. Д.Ф. Устинова
+      - key: EVENTA_DEPARTMENT_SLUG
+        value: software-engineering
       - key: EVENTA_ADMIN_EMAIL
         value: admin@eventa.local
       - key: EVENTA_ADMIN_PASSWORD
         sync: false
       - key: EVENTA_INVITE_CODE
         value: EVENTA2026
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
       - key: TELEGRAM_BOT_USERNAME
+        value: eventa_tg_bot
+      - key: TELEGRAM_BOT_TOKEN
         sync: false

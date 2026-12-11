@@ -225,7 +225,7 @@
             <small>${ui.escapeHtml(participant.groupName || "Без группы")}${participant.telegramUsername ? ` · @${ui.escapeHtml(participant.telegramUsername.replace(/^@/, ""))}` : ""}</small>
           </div>
           <button class="btn ${participant.status === "CheckedIn" ? "btn-lime" : "btn-ghost"}" type="button" data-action="checkin" data-user-id="${participant.userId}" data-checked="${participant.status === "CheckedIn" ? "false" : "true"}">
-            ${participant.status === "CheckedIn" ? "Пришёл ✓" : "Отметить"}
+            ${participant.status === "CheckedIn" ? `Пришёл ${ui.icon("check")}` : "Отметить"}
           </button>
         </div>
       `).join("")

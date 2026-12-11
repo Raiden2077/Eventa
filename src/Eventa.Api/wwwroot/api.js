@@ -114,6 +114,20 @@
       .replaceAll("'", "&#039;");
   }
 
+  const iconPaths = {
+    pin: '<path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"></path><circle cx="12" cy="9" r="2.5"></circle>',
+    user: '<path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle>',
+    flame: '<path d="M12 22c4 0 7-2.8 7-6.6 0-3.4-2.2-6.1-4.6-8.4-.5 2.1-1.7 3.3-2.9 3.7.2-2.7-.8-5.1-2.5-6.7.2 3.2-1.4 5-3 6.7C4.7 12.1 5 13.8 5 15.4 5 19.2 8 22 12 22Z"></path>',
+    check: '<path d="M4 12.5 9.5 18 20 6.5"></path>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path>'
+  };
+
+  function icon(name, className) {
+    const paths = iconPaths[name];
+    if (!paths) return "";
+    return `<svg class="icon${className ? ` ${className}` : ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths}</svg>`;
+  }
+
   function formatDate(value) {
     if (!value) return "—";
     const date = new Date(value);
@@ -196,6 +210,7 @@
   window.EventaApi = api;
   window.EventaUI = {
     escapeHtml,
+    icon,
     formatDate,
     formatDay,
     formatTime,

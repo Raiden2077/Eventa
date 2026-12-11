@@ -211,6 +211,21 @@
     return true;
   }
 
+  function coverKey(category) {
+    const value = String(category || "").toLowerCase();
+    if (value.includes("хакатон")) return "hackathon";
+    if (value.includes("тус") || value.includes("клуб")) return "party";
+    if (value.includes("спорт")) return "sport";
+    if (value.includes("лекц") || value.includes("наук")) return "science";
+    if (value.includes("кино")) return "cinema";
+    if (value.includes("волонт")) return "volunteer";
+    return "party";
+  }
+
+  function eventCover(category) {
+    return `<svg class="event-cover" viewBox="0 0 320 180" aria-hidden="true" focusable="false"><use href="#cover-${coverKey(category)}"></use></svg>`;
+  }
+
   function renderEvents() {
     if (!els.eventsGrid || !state.data) return;
     const events = (state.data.events || []).filter(eventMatches);
@@ -230,6 +245,7 @@
 
       return `
         <article class="event-card" data-event-id="${event.id}">
+          ${eventCover(event.category)}
           <div class="event-card-top">
             <div class="event-date">${ui.escapeHtml(ui.formatDay(event.startsAt))}<small>${ui.escapeHtml(ui.formatTime(event.startsAt))}</small></div>
             <span class="event-category">${ui.escapeHtml(event.category)}</span>
@@ -237,8 +253,8 @@
           ${status}
           <h3>${ui.escapeHtml(event.title)}</h3>
           <div class="event-meta">
-            <span>📍 ${ui.escapeHtml(event.location)}</span>
-            <span>👤 ${ui.escapeHtml(event.organizer)}</span>
+            <span>${ui.icon("pin")}${ui.escapeHtml(event.location)}</span>
+            <span>${ui.icon("user")}${ui.escapeHtml(event.organizer)}</span>
           </div>
           <p class="event-desc">${ui.escapeHtml(event.description || "Без описания — приходи и узнаешь.")}</p>
           <div class="event-tags">${teamTag}</div>
@@ -246,7 +262,7 @@
             <span class="event-going">${event.goingCount} ${plural(event.goingCount, "идёт", "идут", "идут")}${event.checkedInCount ? ` · ${event.checkedInCount} пришли` : ""}</span>
             <div class="event-actions">
               <button class="btn btn-ghost" type="button" data-action="details" data-id="${event.id}">Подробнее</button>
-              <button class="btn ${goingClass}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? "Я в деле ✓" : "Я в деле"}</button>
+              <button class="btn ${goingClass}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? `Я в деле ${ui.icon("check")}` : "Я в деле"}</button>
             </div>
           </div>
         </article>
@@ -362,7 +378,7 @@
         <span>Твой Telegram</span>
         <input id="teamTelegramInput" type="text" maxlength="40" required placeholder="@username" />
       </label>
-      <button class="btn btn-lime btn-block" type="submit">Закинуть анкету <span aria-hidden="true">🔥</span></button>
+      <button class="btn btn-lime btn-block" type="submit">Закинуть анкету ${ui.icon("flame")}</button>
     `;
 
     els.teamEventSelect = document.getElementById("teamEventSelect");
@@ -432,7 +448,7 @@
       </div>
       <p class="detail-description">${ui.escapeHtml(event.description || "Описание скоро появится.")}</p>
       <div class="form-row">
-        <button class="btn ${event.isGoing ? "btn-lime" : "btn-electric"}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? "Я в деле ✓" : "Я в деле"}</button>
+        <button class="btn ${event.isGoing ? "btn-lime" : "btn-electric"}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? `Я в деле ${ui.icon("check")}` : "Я в деле"}</button>
         <button class="btn btn-ghost" type="button" data-action="team-from-event" data-id="${event.id}">Найти тиму</button>
       </div>
       <h4>Кто ищет тиму на это событие</h4>

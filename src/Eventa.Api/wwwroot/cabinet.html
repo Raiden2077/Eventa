@@ -12,6 +12,9 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body class="page cabinet-page">
+  <noscript>
+    <div class="noscript">Для работы Eventa нужен JavaScript. Включи его или открой сайт в современном браузере.</div>
+  </noscript>
   <a class="skip-link" href="#cabinetMain">Перейти к кабинету</a>
   <header class="cabinet-header">
     <div class="container cabinet-header-inner">
@@ -177,6 +180,11 @@
             <button class="btn btn-lime btn-sm" type="button" data-goto="create">+ Новое</button>
           </div>
           <div class="list" id="organizerEventsList"></div>
+          <div class="pager" id="organizerEventsPager" role="navigation" aria-label="Пагинация событий организатора" hidden>
+            <button class="btn btn-ghost btn-sm" type="button" data-page="prev">← Назад</button>
+            <span class="pager-status" aria-live="polite" aria-atomic="true"></span>
+            <button class="btn btn-ghost btn-sm" type="button" data-page="next">Вперёд →</button>
+          </div>
         </div>
 
         <div class="panel">
@@ -210,6 +218,11 @@
               </thead>
               <tbody id="adminUsersBody"></tbody>
             </table>
+          </div>
+          <div class="pager" id="adminUsersPager" role="navigation" aria-label="Пагинация пользователей" hidden>
+            <button class="btn btn-ghost btn-sm" type="button" data-page="prev">← Назад</button>
+            <span class="pager-status" aria-live="polite" aria-atomic="true"></span>
+            <button class="btn btn-ghost btn-sm" type="button" data-page="next">Вперёд →</button>
           </div>
         </div>
 

@@ -473,6 +473,7 @@ p {
   z-index: 40;
   padding: 14px 0;
   background: rgba(245, 243, 235, 0.88);
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border-bottom: 3px solid var(--ink);
 }
@@ -1608,6 +1609,7 @@ p {
   place-items: center;
   padding: 20px;
   background: rgba(17, 17, 17, 0.62);
+  -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
   animation: fadeIn 160ms var(--ease-out) both;
 }
@@ -3024,5 +3026,50 @@ p {
 @media (max-width: 760px) {
   .data-table td::before {
     font-size: var(--text-xs);
+  }
+}
+
+.noscript {
+  padding: 12px 20px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.pager[hidden] {
+  display: none;
+}
+
+.pager-status {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pager .btn {
+  min-height: 44px;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header {
+    background: var(--paper);
+  }
+
+  .modal {
+    background: rgba(17, 17, 17, 0.82);
   }
 }

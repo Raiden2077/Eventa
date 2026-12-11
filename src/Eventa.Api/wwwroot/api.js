@@ -128,15 +128,26 @@
     return `<svg class="icon${className ? ` ${className}` : ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths}</svg>`;
   }
 
-  function formatDate(value) {
+  function formatDate(value, options) {
     if (!value) return "—";
     const date = new Date(value);
-    return new Intl.DateTimeFormat("ru-RU", {
+    if (Number.isNaN(date.getTime())) return "—";
+
+    if (options && options.full) {
+      const pad = (part) => String(part).padStart(2, "0");
+      return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    const format = {
       day: "numeric",
       month: "short",
       hour: "2-digit",
       minute: "2-digit"
-    }).format(date);
+    };
+    if (date.getFullYear() !== new Date().getFullYear()) {
+      format.year = "numeric";
+    }
+    return new Intl.DateTimeFormat("ru-RU", format).format(date);
   }
 
   function formatDay(value) {
@@ -169,13 +180,25 @@
   }
 
   function initials(name) {
-    return String(name || "?")
-      .trim()
+    const value = String(name ?? "").trim();
+    if (!value) return "?";
+
+    const segmenter = typeof Intl !== "undefined" && Intl.Segmenter
+      ? new Intl.Segmenter("ru", { granularity: "grapheme" })
+      : null;
+    const graphemes = (part) => segmenter
+      ? Array.from(segmenter.segment(part), (item) => item.segment)
+      : Array.from(part);
+    const isPunctuation = (part) => /^[\p{P}\p{Z}\s]+$/u.test(part);
+
+    return value
       .split(/\s+/)
+      .filter(Boolean)
+      .map((part) => graphemes(part).find((symbol) => !isPunctuation(symbol)) || "")
+      .filter(Boolean)
       .slice(0, 2)
-      .map((part) => part[0])
       .join("")
-      .toUpperCase();
+      .toUpperCase() || "?";
   }
 
   function toast(message, isError) {

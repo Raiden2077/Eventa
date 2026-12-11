@@ -7,7 +7,9 @@
     myEvents: [],
     myTeams: [],
     organizerEvents: [],
+    organizerPage: { page: 1, pageSize: 20, total: 0 },
     adminUsers: [],
+    adminUsersPage: { page: 1, pageSize: 20, total: 0 },
     adminDepartment: null,
     participants: [],
     selectedEventId: null
@@ -30,10 +32,12 @@
     myEventsList: document.getElementById("myEventsList"),
     myTeamsList: document.getElementById("myTeamsList"),
     organizerEventsList: document.getElementById("organizerEventsList"),
+    organizerEventsPager: document.getElementById("organizerEventsPager"),
     organizerEventSelect: document.getElementById("organizerEventSelect"),
     organizerParticipantsList: document.getElementById("organizerParticipantsList"),
     organizerCheckinBadge: document.getElementById("organizerCheckinBadge"),
     adminUsersBody: document.getElementById("adminUsersBody"),
+    adminUsersPager: document.getElementById("adminUsersPager"),
     adminPendingList: document.getElementById("adminPendingList"),
     departmentForm: document.getElementById("departmentForm"),
     departmentName: document.getElementById("departmentName"),
@@ -62,13 +66,15 @@
     return "Студент";
   }
 
-  function showSection(name) {
+  function showSection(name, options) {
+    const settings = options || {};
     const requested = name;
     const allowed = ["overview", "create", "my-events", "my-teams", "profile"];
     const roleRestricted = (requested === "organizer" && !isOrganizer()) || (requested === "admin" && !isAdmin());
     const unknown = !allowed.includes(requested) && requested !== "organizer" && requested !== "admin";
+    const fallback = roleRestricted || unknown;
 
-    if (roleRestricted || unknown) {
+    if (fallback) {
       name = "overview";
       ui.toast(
         roleRestricted ? "Этот раздел недоступен для твоей роли." : "Такого раздела нет — открыли обзор.",
@@ -91,15 +97,20 @@
     });
 
     if (window.location.hash !== `#${name}`) {
-      history.replaceState(null, "", `#${name}`);
+      const state = { section: name };
+      if (!fallback && settings.history !== false) {
+        history.pushState(state, "", `#${name}`);
+      } else {
+        history.replaceState(state, "", `#${name}`);
+      }
     }
 
     if (name === "create") {
       setCreateMin();
     }
 
-    if (name === "organizer" && state.organizerEvents.length === 0) {
-      loadOrganizer().catch((error) => ui.toast(error.message, true));
+    if (name === "organizer" && state.organizerEvents.length === 0 && state.organizerPage.total === 0) {
+      loadOrganizerPage(1, false).catch((error) => ui.toast(error.message, true));
     }
   }
 
@@ -132,7 +143,7 @@
         <div class="list-item">
           <div>
             <strong>${ui.escapeHtml(event.title)}</strong>
-            <small>${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${ui.escapeHtml(event.location)}</small>
+            <small>${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))} · ${ui.escapeHtml(event.location)}</small>
           </div>
           <span class="tag ${event.isGoing ? "tag-lime" : ""}">${event.isGoing ? "ты в деле" : event.category}</span>
         </div>
@@ -153,7 +164,7 @@
         <div class="list-item">
           <div>
             <strong>${ui.escapeHtml(event.title)}</strong>
-            <small>${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${ui.escapeHtml(event.location)} · ${event.goingCount} идут</small>
+            <small>${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))} · ${ui.escapeHtml(event.location)} · ${event.goingCount} идут</small>
           </div>
           <div class="list-item-actions">
             <a class="btn btn-ghost" href="/#afisha">Открыть</a>
@@ -195,7 +206,7 @@
         <div class="list-item">
           <div>
             <strong>${ui.escapeHtml(event.title)}</strong>
-            <small>${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${event.goingCount} идут · ${event.checkedInCount} пришли</small>
+            <small>${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))} · ${event.goingCount} идут · ${event.checkedInCount} пришли</small>
           </div>
           <div class="list-item-actions">
             <button class="btn btn-electric" type="button" data-action="participants" data-id="${event.id}" aria-label="Участники события «${ui.escapeHtml(event.title)}»">Участники</button>
@@ -206,7 +217,7 @@
       : `<p class="field-hint">У тебя пока нет своих событий. Создай первое — это займёт минуту.</p>`;
 
     const options = state.organizerEvents
-      .map((event) => `<option value="${event.id}">${ui.escapeHtml(event.title)} · ${ui.escapeHtml(ui.formatDate(event.startsAt))}</option>`)
+      .map((event) => `<option value="${event.id}">${ui.escapeHtml(event.title)} · ${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))}</option>`)
       .join("");
     els.organizerEventSelect.innerHTML = options || `<option value="">Нет событий</option>`;
     if (state.selectedEventId && state.organizerEvents.some((event) => event.id === state.selectedEventId)) {
@@ -271,6 +282,37 @@
     return { Student: "Студент", Organizer: "Организатор", DepartmentAdmin: "Админ" }[role] || role;
   }
 
+  function normalizePage(data, pageSize) {
+    if (Array.isArray(data)) {
+      return { items: data, total: data.length, page: 1, pageSize: pageSize || Math.max(data.length, 1) };
+    }
+    return {
+      items: Array.isArray(data.items) ? data.items : [],
+      total: Number(data.total) || 0,
+      page: Number(data.page) || 1,
+      pageSize: Number(data.pageSize) || pageSize || 20
+    };
+  }
+
+  function renderPager(pager, meta) {
+    if (!pager) return;
+    const pages = Math.max(1, Math.ceil(meta.total / meta.pageSize));
+    pager.hidden = pages <= 1;
+    const status = pager.querySelector(".pager-status");
+    if (status) status.textContent = `${meta.page} из ${pages}`;
+    const previous = pager.querySelector('[data-page="prev"]');
+    const next = pager.querySelector('[data-page="next"]');
+    if (previous) previous.disabled = meta.page <= 1;
+    if (next) next.disabled = meta.page >= pages;
+  }
+
+  function focusPager(pager) {
+    requestAnimationFrame(() => {
+      const button = pager && pager.querySelector("button:not([disabled])");
+      if (button) button.focus({ preventScroll: true });
+    });
+  }
+
   function renderPendingEvents() {
     const pending = state.data.events.filter((event) => event.status === "Pending");
     els.adminPendingList.innerHTML = pending.length
@@ -278,7 +320,7 @@
         <div class="list-item">
           <div>
             <strong>${ui.escapeHtml(event.title)}</strong>
-            <small>${ui.escapeHtml(event.organizer)} · ${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${ui.escapeHtml(event.location)}</small>
+            <small>${ui.escapeHtml(event.organizer)} · ${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))} · ${ui.escapeHtml(event.location)}</small>
           </div>
           <div class="list-item-actions">
             <button class="btn btn-lime" type="button" data-action="moderate" data-id="${event.id}" data-status="Published" aria-label="Опубликовать событие «${ui.escapeHtml(event.title)}»">Опубликовать</button>
@@ -339,28 +381,59 @@
 
     state.myEvents = await api.get("/api/me/events");
     state.myTeams = (state.data.teamRequests || []).filter((request) => request.isMine);
-    state.organizerEvents = isOrganizer() ? await api.get("/api/organizer/events") : [];
-    state.adminUsers = isAdmin() ? await api.get("/api/admin/users") : [];
-    state.adminDepartment = isAdmin() ? await api.get("/api/admin/department") : null;
-    state.selectedEventId = state.organizerEvents[0] ? state.organizerEvents[0].id : null;
 
-    renderAll();
-    if (isOrganizer() && state.selectedEventId) {
-      await loadParticipants(state.selectedEventId);
+    if (isOrganizer()) {
+      await loadOrganizerPage(1, false);
+    } else {
+      state.organizerEvents = [];
+      state.organizerPage = { page: 1, pageSize: 20, total: 0 };
     }
+
+    if (isAdmin()) {
+      await loadAdminUsersPage(1, false);
+    } else {
+      state.adminUsers = [];
+      state.adminUsersPage = { page: 1, pageSize: 20, total: 0 };
+    }
+
+    state.adminDepartment = isAdmin() ? await api.get("/api/admin/department") : null;
+    renderAll();
     initTelegramLink();
   }
 
-  async function loadOrganizer() {
+  async function loadOrganizerPage(page, moveFocus) {
     if (!isOrganizer()) return;
-    state.organizerEvents = await api.get("/api/organizer/events");
-    renderOrganizerEvents();
-    if (!state.selectedEventId && state.organizerEvents[0]) {
-      state.selectedEventId = state.organizerEvents[0].id;
+    const meta = normalizePage(
+      await api.get(`/api/organizer/events?page=${page}&pageSize=${state.organizerPage.pageSize}`),
+      state.organizerPage.pageSize
+    );
+    state.organizerPage = meta;
+    state.organizerEvents = meta.items;
+    if (!state.organizerEvents.some((event) => event.id === state.selectedEventId)) {
+      state.selectedEventId = state.organizerEvents[0] ? state.organizerEvents[0].id : null;
     }
+    renderOrganizerEvents();
+    renderPager(els.organizerEventsPager, meta);
     if (state.selectedEventId) {
       await loadParticipants(state.selectedEventId);
+    } else {
+      state.participants = [];
+      renderParticipants();
     }
+    if (moveFocus) focusPager(els.organizerEventsPager);
+  }
+
+  async function loadAdminUsersPage(page, moveFocus) {
+    if (!isAdmin()) return;
+    const meta = normalizePage(
+      await api.get(`/api/admin/users?page=${page}&pageSize=${state.adminUsersPage.pageSize}`),
+      state.adminUsersPage.pageSize
+    );
+    state.adminUsersPage = meta;
+    state.adminUsers = meta.items;
+    renderAdminUsers();
+    renderPager(els.adminUsersPager, meta);
+    if (moveFocus) focusPager(els.adminUsersPager);
   }
 
   async function loadParticipants(eventId) {
@@ -729,6 +802,20 @@
       loadParticipants(els.organizerEventSelect.value).catch((error) => ui.toast(error.message, true));
     });
 
+    els.organizerEventsPager.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-page]");
+      if (!button) return;
+      const page = state.organizerPage.page + (button.dataset.page === "next" ? 1 : -1);
+      loadOrganizerPage(page, true).catch((error) => ui.toast(error.message, true));
+    });
+
+    els.adminUsersPager.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-page]");
+      if (!button) return;
+      const page = state.adminUsersPage.page + (button.dataset.page === "next" ? 1 : -1);
+      loadAdminUsersPage(page, true).catch((error) => ui.toast(error.message, true));
+    });
+
     els.myEventsList.addEventListener("click", handleListAction);
     els.myTeamsList.addEventListener("click", handleListAction);
     els.organizerEventsList.addEventListener("click", handleListAction);
@@ -741,8 +828,8 @@
     els.logoutBtn.addEventListener("click", logout);
     els.logoutBtnBottom.addEventListener("click", logout);
 
-    window.addEventListener("hashchange", () => {
-      showSection(window.location.hash.replace("#", "") || "overview");
+    window.addEventListener("popstate", () => {
+      showSection(window.location.hash.replace("#", "") || "overview", { history: false });
     });
   }
 
@@ -750,7 +837,7 @@
     bindEvents();
     try {
       await loadAll();
-      showSection(window.location.hash.replace("#", "") || "overview");
+      showSection(window.location.hash.replace("#", "") || "overview", { history: false });
     } catch (error) {
       if (error.status === 401) {
         window.location.href = ui.loginUrl(`/cabinet.html${window.location.hash || ""}`);

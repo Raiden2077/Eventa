@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F5F3EB" />
+  <title>Кабинет — Eventa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="page cabinet-page">
+  <header class="cabinet-header">
+    <div class="container cabinet-header-inner">
+      <a class="brand" href="/" aria-label="Eventa — на главную">
+        <span class="brand-mark">E!</span>
+        <span class="brand-copy">
+          <strong>EVENTA</strong>
+          <small>CAMPUS ZINE</small>
+        </span>
+      </a>
+
+      <div class="cabinet-user">
+        <span class="avatar" id="userAvatar">?</span>
+        <div>
+          <strong id="userName">Загрузка...</strong>
+          <small id="userMeta">Кабинет кафедры</small>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a class="btn btn-ghost btn-sm" href="/">На сайт</a>
+        <button class="btn btn-ink btn-sm" id="logoutBtn" type="button">Выйти</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container cabinet-shell">
+    <aside class="cabinet-nav" id="cabinetNav" aria-label="Разделы кабинета">
+      <button class="is-active" type="button" data-section="overview">Обзор</button>
+      <button type="button" data-section="create">Предложить событие</button>
+      <button type="button" data-section="my-events">Мои события</button>
+      <button type="button" data-section="my-teams">Мои анкеты</button>
+      <button class="hidden" type="button" data-section="organizer" data-role="organizer">Организатор</button>
+      <button class="hidden" type="button" data-section="admin" data-role="admin">Админ кафедры</button>
+      <button type="button" data-section="profile">Профиль</button>
+    </aside>
+
+    <div class="cabinet-main">
+      <section class="cabinet-section is-active" id="section-overview">
+        <div class="cabinet-section-head">
+          <div>
+            <span class="eyebrow">твой кабинет</span>
+            <h1>Привет, <span id="greetingName">студент</span></h1>
+            <p id="greetingMeta">Смотри, что происходит на кафедре, и не теряй свой движ.</p>
+          </div>
+          <a class="btn btn-lime btn-sm" href="/#afisha">Смотреть афишу →</a>
+        </div>
+
+        <div class="stat-cards">
+          <div class="stat-card"><span id="statMyEvents">0</span><small>событий в планах</small></div>
+          <div class="stat-card"><span id="statMyTeams">0</span><small>моих анкет</small></div>
+          <div class="stat-card"><span id="statCheckins">0</span><small>подтверждённых участий</small></div>
+          <div class="stat-card"><span id="statRole">—</span><small>роль в кабинете</small></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Ближайшие движи</h2>
+            <a class="btn btn-ghost btn-sm" href="/#afisha">Вся афиша</a>
+          </div>
+          <div class="list" id="overviewEvents"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Быстрые действия</h2>
+          <div class="form-row">
+            <button class="btn btn-electric btn-sm" type="button" data-goto="create">Предложить событие</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-goto="my-events">Мои события</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-goto="my-teams">Мои анкеты</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="cabinet-section" id="section-create">
+        <div class="cabinet-section-head">
+          <div>
+            <span class="eyebrow">новая афиша</span>
+            <h1>Предложить событие</h1>
+            <p>Студенческие события попадают на модерацию админу кафедры. Организаторы публикуют сразу.</p>
+          </div>
+        </div>
+
+        <form class="form-card" id="createEventForm">
+          <div class="form-grid">
+            <label class="field">
+              <span>Название *</span>
+              <input id="createTitle" type="text" maxlength="160" required placeholder="Напр.: Ночной турнир по CS2" />
+            </label>
+            <label class="field">
+              <span>Категория *</span>
+              <select id="createCategory" required></select>
+            </label>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>Когда *</span>
+              <input id="createStartsAt" type="datetime-local" required />
+            </label>
+            <label class="field">
+              <span>Сколько мест</span>
+              <input id="createCapacity" type="number" min="1" max="5000" placeholder="Без ограничения" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Где *</span>
+            <input id="createLocation" type="text" maxlength="160" required placeholder="Корпус, аудитория или ссылка" />
+          </label>
+          <label class="field">
+            <span>Организатор</span>
+            <input id="createOrganizer" type="text" maxlength="120" placeholder="Клуб, кафедра или твоё имя" />
+          </label>
+          <label class="field">
+            <span>Описание</span>
+            <textarea id="createDescription" rows="4" maxlength="1200" placeholder="Формат, программа, что взять с собой..."></textarea>
+          </label>
+          <label class="check">
+            <input id="createNeedTeam" type="checkbox" />
+            <span>Нужны люди в тиму — покажем яркую плашку на афише</span>
+          </label>
+          <button class="btn btn-lime btn-block" type="submit">Отправить событие →</button>
+        </form>
+      </section>
+
+      <section class="cabinet-section" id="section-my-events">
+        <div class="cabinet-section-head">
+          <div>
+            <span class="eyebrow">твой план</span>
+            <h1>Мои события</h1>
+            <p>Всё, куда ты записался. Отменить участие можно в один клик.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="list" id="myEventsList"></div>
+        </div>
+      </section>
+
+      <section class="cabinet-section" id="section-my-teams">
+        <div class="cabinet-section-head">
+          <div>
+            <span class="eyebrow">стена напарников</span>
+            <h1>Мои анкеты</h1>
+            <p>Отмечай, когда тима собрана, или снимай анкету со стены.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="list" id="myTeamsList"></div>
+        </div>
+      </section>
+
+      <section class="cabinet-section" id="section-organizer">
+        <div class="cabinet-section-head">
+          <div>
+            <span class="eyebrow">орг-режим</span>
+            <h1>Организатор</h1>
+            <p>Создавай события, отмечай участников и выгружай отчёт для кафедры.</p>
+          </div>
+          <a class="btn btn-electric btn-sm" href="/api/organizer/report.csv">Скачать CSV</a>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Мои события</h2>
+            <button class="btn btn-lime btn-sm" type="button" data-goto="create">+ Новое</button>
+          </div>
+          <div class="list" id="organizerEventsList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Участники и чек-ин</h2>
+            <span class="live-pill" id="organizerCheckinBadge">0 / 0</span>
+          </div>
+          <label class="field">
+            <span>Событие</span>
+            <select id="organizerEventSelect"></select>
+          </label>
+          <div class="list" id="organizerParticipantsList" style="margin-top: 12px;"></div>
+        </div>
+      </section>
+
+      <section class="cabinet-section" id="section-admin">
+        <div class="cabinet-section-head">
+          <div>
+            <span class="eyebrow">управление кафедрой</span>
+            <h1>Админ кафедры</h1>
+            <p>Роли, блокировки, модерация событий и настройки пространства.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Пользователи</h2></div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Студент</th><th>Группа</th><th>Роль</th><th>Статус</th><th></th></tr>
+              </thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>События на модерации</h2></div>
+          <div class="list" id="adminPendingList"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Настройки кафедры</h2>
+          <form class="form-card" id="departmentForm">
+            <div class="form-grid">
+              <label class="field">
+                <span>Название кафедры</span>
+                <input id="departmentName" type="text" maxlength="160" required />
+              </label>
+              <label class="field">
+                <span>Университет</span>
+                <input id="departmentUniversity" type="text" maxlength="200" required />
+              </label>
+            </div>
+            <label class="field">
+              <span>Инвайт-код</span>
+              <input id="departmentInvite" type="text" maxlength="40" required />
+            </label>
+            <button class="btn btn-electric btn-block" type="submit">Сохранить настройки</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="cabinet-section" id="section-profile">
+        <div class="cabinet-section-head">
+          <div>
+            <span class="eyebrow">твой профиль</span>
+            <h1>Профиль</h1>
+            <p>Данные из кафедры и привязка Telegram для быстрых откликов.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="profile-grid" id="profileGrid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Telegram</h2>
+            <span class="tag" id="telegramStatus">Не привязан</span>
+          </div>
+          <p class="field-hint" style="margin-top: 0;">Привяжи Telegram, чтобы напарники могли написать тебе в один клик.</p>
+          <div class="telegram-slot" id="telegramLinkSlot"></div>
+          <button class="btn btn-ghost btn-sm hidden" id="unlinkTelegramBtn" type="button">Отвязать Telegram</button>
+        </div>
+
+        <div class="panel">
+          <h2>Сессия</h2>
+          <button class="btn btn-danger btn-sm" id="logoutBtnBottom" type="button">Выйти из аккаунта</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/api.js"></script>
+  <script src="/cabinet.js"></script>
+</body>
+</html>

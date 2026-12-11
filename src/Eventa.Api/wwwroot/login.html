@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F5F3EB" />
+  <title>Вход в Eventa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="auth-page">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Eventa — на главную">
+        <span class="brand-mark">E!</span>
+        <span class="brand-copy">
+          <strong>EVENTA</strong>
+          <small>CAMPUS ZINE</small>
+        </span>
+      </a>
+      <a class="btn btn-ghost btn-sm" href="/">← На главную</a>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="authTitle">
+      <aside class="auth-aside">
+        <div>
+          <span class="eyebrow eyebrow-light">вход в кампус</span>
+          <h1 id="authTitle">Твой движ<br />начинается<br /><span class="mark">здесь</span></h1>
+          <p>Один аккаунт для афиши, записи на события и стены напарников. Без бумажек и деканата.</p>
+        </div>
+        <ul class="auth-perks">
+          <li>Афиша кафедры и запись в один клик</li>
+          <li>Стена напарников с живыми контактами</li>
+          <li>Кабинет организатора и аналитика</li>
+        </ul>
+      </aside>
+
+      <div class="auth-form-wrap">
+        <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
+          <button class="auth-tab is-active" id="loginTab" type="button" role="tab" aria-selected="true">Вход</button>
+          <button class="auth-tab" id="registerTab" type="button" role="tab" aria-selected="false">Регистрация</button>
+        </div>
+
+        <div class="auth-error hidden" id="authError" role="alert"></div>
+        <div class="auth-success hidden" id="authSuccess" role="status"></div>
+
+        <form class="auth-form" id="loginForm" novalidate>
+          <h2>С возвращением</h2>
+          <label class="field">
+            <span>Email</span>
+            <input id="loginEmail" type="email" autocomplete="email" required placeholder="student@example.ru" />
+          </label>
+          <label class="field">
+            <span>Пароль</span>
+            <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Минимум 8 символов" />
+          </label>
+          <label class="check">
+            <input id="loginRemember" type="checkbox" checked />
+            <span>Запомнить меня на 14 дней</span>
+          </label>
+          <button class="btn btn-electric btn-block" type="submit">Войти в движ →</button>
+          <div class="auth-divider">или</div>
+          <div class="telegram-slot" id="telegramSlot">
+            <span class="telegram-hint">Загружаем Telegram-вход...</span>
+          </div>
+        </form>
+
+        <form class="auth-form hidden" id="registerForm" novalidate>
+          <h2>Первый вход</h2>
+          <p class="field-hint">Нужен инвайт-код кафедры. Его выдаёт админ или студсовет.</p>
+          <div class="form-grid">
+            <label class="field">
+              <span>Имя и фамилия</span>
+              <input id="registerName" type="text" autocomplete="name" maxlength="120" required placeholder="Даня Бурдин" />
+            </label>
+            <label class="field">
+              <span>Группа</span>
+              <input id="registerGroup" type="text" maxlength="80" required placeholder="ПИ-21" />
+            </label>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>Курс</span>
+              <select id="registerCourse" required>
+                <option value="">Выбери</option>
+                <option value="1">1 курс</option>
+                <option value="2">2 курс</option>
+                <option value="3">3 курс</option>
+                <option value="4">4 курс</option>
+                <option value="5">5 курс</option>
+                <option value="6">6 курс</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Инвайт-код</span>
+              <input id="registerInvite" type="text" maxlength="40" required placeholder="EVENTA2026" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Email</span>
+            <input id="registerEmail" type="email" autocomplete="email" required placeholder="student@example.ru" />
+          </label>
+          <label class="field">
+            <span>Пароль</span>
+            <input id="registerPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="Минимум 8 символов и цифра" />
+          </label>
+          <button class="btn btn-lime btn-block" type="submit">Создать аккаунт →</button>
+          <div class="auth-divider">или</div>
+          <div class="telegram-slot" id="telegramSlotRegister">
+            <span class="telegram-hint">Загружаем Telegram-вход...</span>
+          </div>
+        </form>
+
+        <form class="auth-form hidden" id="telegramCompleteForm" novalidate>
+          <h2>Ещё пара деталей</h2>
+          <p class="field-hint">Telegram подтверждён. Заполни профиль и введи инвайт-код кафедры.</p>
+          <div class="form-grid">
+            <label class="field">
+              <span>Имя и фамилия</span>
+              <input id="telegramName" type="text" maxlength="120" required placeholder="Даня Бурдин" />
+            </label>
+            <label class="field">
+              <span>Группа</span>
+              <input id="telegramGroup" type="text" maxlength="80" required placeholder="ПИ-21" />
+            </label>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>Курс</span>
+              <select id="telegramCourse" required>
+                <option value="">Выбери</option>
+                <option value="1">1 курс</option>
+                <option value="2">2 курс</option>
+                <option value="3">3 курс</option>
+                <option value="4">4 курс</option>
+                <option value="5">5 курс</option>
+                <option value="6">6 курс</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Инвайт-код</span>
+              <input id="telegramInvite" type="text" maxlength="40" required placeholder="EVENTA2026" />
+            </label>
+          </div>
+          <button class="btn btn-electric btn-block" type="submit">Завершить вход →</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>EVENTA // CAMPUS ZINE</strong>
+        <p>Одна кафедра. Один движ. Никакой душноты.</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="/">На главную</a>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/api.js"></script>
+  <script src="/auth.js"></script>
+</body>
+</html>

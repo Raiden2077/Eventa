@@ -1,977 +1,567 @@
-const STORAGE_KEYS = {
-  studentId: 'eventa_student_id',
-  ownerToken: 'eventa_owner_token',
-  profile: 'eventa_student_profile'
-};
-
-const state = {
-  categories: ['ВСЕ', 'ХАКАТОНЫ', 'ТУСЫ И КЛУБЫ', 'СПОРТ', 'ЛЕКЦИИ И НАУКА'],
-  events: [],
-  teamRequests: [],
-  summary: null,
-  selectedCategory: 'ВСЕ',
-  onlyUrgentTeam: false,
-  searchText: '',
-  wallStatusFilter: 'active',
-  wallSearchText: '',
-  activeModalEventId: null,
-  highlightedEventId: null
-};
-
-function getOrCreateToken(key) {
-  let token = localStorage.getItem(key);
-  if (!token) {
-    token = (typeof crypto !== 'undefined' && crypto.randomUUID)
-      ? crypto.randomUUID()
-      : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    localStorage.setItem(key, token);
-  }
-  return token;
-}
-
-function getStudentProfile() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.profile);
-    if (raw) return JSON.parse(raw);
-  } catch (_) {}
-
-  const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe
-    ? window.Telegram.WebApp.initDataUnsafe.user
-    : null;
-  if (tgUser && tgUser.username) {
-    return {
-      name: tgUser.first_name || '',
-      telegram: '@' + tgUser.username
-    };
-  }
-  return { name: '', telegram: '' };
-}
-
-function saveStudentProfile(profile) {
-  localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(profile));
-  updateProfilePill();
-}
-
-function updateProfilePill() {
-  const pill = document.getElementById('profilePillBtn');
-  if (!pill) return;
-  const profile = getStudentProfile();
-  if (profile.telegram) {
-    pill.textContent = '⚡ ' + profile.telegram;
-  } else if (profile.name) {
-    pill.textContent = '⚡ ' + profile.name.split(',')[0];
-  } else {
-    pill.textContent = '⚡ ПРОФИЛЬ';
-  }
-}
-
-function authHeaders(extra = {}) {
-  const profile = getStudentProfile();
-  const headers = {
-    'Content-Type': 'application/json',
-    'X-Student-Id': getOrCreateToken(STORAGE_KEYS.studentId),
-    'X-Owner-Token': getOrCreateToken(STORAGE_KEYS.ownerToken),
-    ...extra
+(function () {
+  const api = window.EventaApi;
+  const ui = window.EventaUI;
+  const state = {
+    data: null,
+    user: null,
+    category: "ВСЕ",
+    search: "",
+    urgentOnly: false,
+    wallStatus: "Active",
+    wallSearch: "",
+    activeEventId: null
   };
-  if (profile.name) headers['X-Student-Label'] = encodeHeaderUtf8(profile.name);
-  if (profile.telegram) headers['X-Student-Tg'] = profile.telegram;
-  return headers;
-}
 
-function encodeHeaderUtf8(str) {
-  return str.replace(/[^\x20-\x7E]/g, '?');
-}
+  const els = {
+    eventsGrid: document.getElementById("eventsGrid"),
+    eventsEmpty: document.getElementById("eventsEmpty"),
+    eventsCountLabel: document.getElementById("eventsCountLabel"),
+    categoryFilters: document.getElementById("categoryFilters"),
+    afishaSearch: document.getElementById("afishaSearchInput"),
+    urgentToggle: document.getElementById("urgentTeamToggle"),
+    wallGrid: document.getElementById("wallGrid"),
+    wallEmpty: document.getElementById("wallEmpty"),
+    wallSearch: document.getElementById("wallSearchInput"),
+    wallTabs: document.getElementById("wallTabs"),
+    eventModal: document.getElementById("eventModal"),
+    eventModalTitle: document.getElementById("eventModalTitle"),
+    eventModalTag: document.getElementById("eventModalTag"),
+    eventModalBody: document.getElementById("eventModalBody"),
+    teamModal: document.getElementById("teamModal"),
+    teamModalList: document.getElementById("teamModalList"),
+    teamForm: document.getElementById("teamRequestForm"),
+    teamEventSelect: document.getElementById("teamEventSelect"),
+    teamRole: document.getElementById("teamRoleInput"),
+    teamBio: document.getElementById("teamBioInput"),
+    teamTelegram: document.getElementById("teamTelegramInput"),
+    loginLink: document.getElementById("loginLink"),
+    cabinetLink: document.getElementById("cabinetLink"),
+    headerCreateBtn: document.getElementById("headerCreateBtn"),
+    heroCreateBtn: document.getElementById("heroCreateBtn"),
+    navToggle: document.getElementById("navToggle"),
+    siteNav: document.getElementById("siteNav"),
+    toast: document.getElementById("toast")
+  };
 
-function escapeHtml(value) {
-  if (value === null || value === undefined) return '';
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+  function isOrganizer() {
+    return Boolean(state.user && (state.user.roles.includes("Organizer") || state.user.roles.includes("DepartmentAdmin")));
+  }
 
-async function apiRequest(url, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      ...authHeaders(),
-      ...(options.headers || {})
+  function cabinetCreateUrl() {
+    return isOrganizer() ? "/cabinet.html#organizer" : "/cabinet.html#create";
+  }
+
+  function renderHeader() {
+    if (!els.loginLink || !els.cabinetLink) return;
+    if (state.user) {
+      els.loginLink.classList.add("hidden");
+      els.cabinetLink.classList.remove("hidden");
+      els.cabinetLink.textContent = state.user.displayName.split(",")[0] || "Кабинет";
+      els.headerCreateBtn.href = cabinetCreateUrl();
+      els.heroCreateBtn.href = cabinetCreateUrl();
+    } else {
+      els.loginLink.classList.remove("hidden");
+      els.cabinetLink.classList.add("hidden");
+      els.headerCreateBtn.href = ui.loginUrl("/cabinet.html#organizer");
+      els.heroCreateBtn.href = ui.loginUrl("/cabinet.html#organizer");
     }
-  });
-
-  if (response.status === 204) return null;
-
-  const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
-  if (!response.ok) {
-    throw new Error((data && data.error) || 'Что-то пошло не так на сервере');
   }
-  return data;
-}
 
-async function loadBootstrap() {
-  try {
-    const data = await apiRequest('/api/bootstrap', { method: 'GET' });
-    state.categories = data.categories || state.categories;
-    state.events = data.events || [];
-    state.teamRequests = data.teamRequests || [];
-    state.summary = data.summary || null;
-
-    renderSummary();
-    renderFilterStickers();
-    renderEventCards();
-    renderTeammatesWall();
-    handleHashDeepLink();
-  } catch (err) {
-    showZineToast(err.message || 'Не удалось загрузить афишу');
+  function renderStats() {
+    if (!state.data) return;
+    const events = state.data.events || [];
+    const team = state.data.teamRequests || [];
+    const summary = state.data.summary || {};
+    document.getElementById("statEventsCount").textContent = events.length;
+    document.getElementById("statTeammatesCount").textContent = team.filter((x) => x.status === "Active").length;
+    document.getElementById("statGoingTotal").textContent = summary.totalRegistrations || 0;
+    document.getElementById("statFormedTeams").textContent = summary.formedTeams || 0;
   }
-}
 
-function renderSummary() {
-  if (!state.summary) return;
-  document.getElementById('statEventsCount').textContent = state.summary.totalEvents;
-  document.getElementById('statTeammatesCount').textContent = state.summary.activeTeamRequestsCount;
-  document.getElementById('statGoingTotal').textContent = state.summary.totalGoingCount;
-  document.getElementById('statFormedTeams').textContent = state.summary.formedTeamsCount;
-}
-
-function renderFilterStickers() {
-  const wrap = document.getElementById('filterStickers');
-  wrap.innerHTML = state.categories.map((cat, idx) => {
-    const active = cat === state.selectedCategory;
-    const rot = idx % 2 === 0 ? 'rotate(-1deg)' : 'rotate(1deg)';
-    const count = cat === 'ВСЕ'
-      ? state.events.length
-      : state.events.filter(e => e.category === cat).length;
-
-    return `
-      <button
-        type="button"
-        onclick="selectCategoryByIndex(${idx})"
-        style="transform: ${active ? 'scale(1.04)' : rot};"
-        class="brutal-btn ${active ? 'btn-electric' : 'btn-paper'} btn-md"
-      >
-        ${escapeHtml(cat)} (${count})
+  function renderCategories() {
+    if (!els.categoryFilters || !state.data) return;
+    const categories = ["ВСЕ"].concat(state.data.categories || []);
+    els.categoryFilters.innerHTML = categories.map((category) => `
+      <button class="chip ${state.category === category ? "is-active" : ""}" type="button" data-category="${ui.escapeHtml(category)}">
+        ${ui.escapeHtml(category)}
       </button>
-    `;
-  }).join('');
-}
-
-function selectCategoryByIndex(idx) {
-  const cat = state.categories[idx];
-  if (!cat) return;
-  state.selectedCategory = cat;
-  renderFilterStickers();
-  renderEventCards();
-}
-
-function resetAllFilters() {
-  state.selectedCategory = 'ВСЕ';
-  state.onlyUrgentTeam = false;
-  state.searchText = '';
-  document.getElementById('urgentTeamToggle').checked = false;
-  document.getElementById('heroSearchInput').value = '';
-  renderFilterStickers();
-  renderEventCards();
-}
-
-function getEventBannerVisual(variant) {
-  if (variant === 0) {
-    return {
-      banner: 'theme-electric',
-      badge: 'background: var(--paper); color: var(--ink);'
-    };
+    `).join("");
   }
-  if (variant === 1) {
-    return {
-      banner: 'theme-ink',
-      badge: 'background: var(--electric); color: var(--paper); border-color: var(--paper);'
-    };
+
+  function eventMatches(event) {
+    if (state.category !== "ВСЕ" && event.category !== state.category) return false;
+    if (state.urgentOnly && !event.needTeam && !event.activeTeamCount) return false;
+    if (state.search) {
+      const haystack = [event.title, event.location, event.description, event.organizer]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(state.search.toLowerCase())) return false;
+    }
+    return true;
   }
-  return {
-    banner: 'theme-paper zine-hatch',
-    badge: 'background: var(--ink); color: var(--paper);'
-  };
-}
 
-function renderEventCards() {
-  const grid = document.getElementById('eventsPosterGrid');
-  const emptyBox = document.getElementById('emptyStateBox');
-  const q = state.searchText.trim().toLowerCase();
+  function renderEvents() {
+    if (!els.eventsGrid || !state.data) return;
+    const events = (state.data.events || []).filter(eventMatches);
+    els.eventsCountLabel.textContent = `${events.length} ${plural(events.length, "событие", "события", "событий")}`;
+    els.eventsEmpty.classList.toggle("hidden", events.length > 0);
 
-  const filtered = state.events.filter(ev => {
-    const matchCat = state.selectedCategory === 'ВСЕ' || ev.category === state.selectedCategory;
-    const matchUrgent = !state.onlyUrgentTeam || ev.hasTeamCall;
-    if (!matchCat || !matchUrgent) return false;
-    if (!q) return true;
+    els.eventsGrid.innerHTML = events.map((event) => {
+      const goingClass = event.isGoing ? "btn-lime" : "btn-electric";
+      const status = event.status !== "Published"
+        ? `<span class="event-status ${event.status.toLowerCase()}">${statusLabel(event.status)}</span>`
+        : "";
+      const teamTag = event.activeTeamCount
+        ? `<span class="tag tag-lime">${event.activeTeamCount} ищут тиму</span>`
+        : event.needTeam
+          ? `<span class="tag tag-hot">нужна тима</span>`
+          : "";
 
-    const reqMatch = state.teamRequests.some(r =>
-      r.eventId === ev.id &&
-      r.status === 'active' &&
-      (r.roleTag.toLowerCase().includes(q) || r.bio.toLowerCase().includes(q))
+      return `
+        <article class="event-card reveal" data-event-id="${event.id}">
+          <div class="event-card-top">
+            <div class="event-date">${ui.escapeHtml(ui.formatDay(event.startsAt))}<small>${ui.escapeHtml(ui.formatTime(event.startsAt))}</small></div>
+            <span class="event-category">${ui.escapeHtml(event.category)}</span>
+          </div>
+          ${status}
+          <h3>${ui.escapeHtml(event.title)}</h3>
+          <div class="event-meta">
+            <span>📍 ${ui.escapeHtml(event.location)}</span>
+            <span>👤 ${ui.escapeHtml(event.organizer)}</span>
+          </div>
+          <p class="event-desc">${ui.escapeHtml(event.description || "Без описания — приходи и узнаешь.")}</p>
+          <div class="event-tags">${teamTag}</div>
+          <div class="event-footer">
+            <span class="event-going">${event.goingCount} ${plural(event.goingCount, "идёт", "идут", "идут")}${event.checkedInCount ? ` · ${event.checkedInCount} пришли` : ""}</span>
+            <div class="event-actions">
+              <button class="btn btn-ghost" type="button" data-action="details" data-id="${event.id}">Подробнее</button>
+              <button class="btn ${goingClass}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? "Я в деле ✓" : "Я в деле"}</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    observeReveals();
+  }
+
+  function wallMatches(request) {
+    if (state.wallStatus !== "all" && request.status !== state.wallStatus) return false;
+    if (state.wallSearch) {
+      const haystack = [request.roleTag, request.bio, request.telegram, request.eventTitle, request.author]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(state.wallSearch.toLowerCase())) return false;
+    }
+    return true;
+  }
+
+  function renderWall() {
+    if (!els.wallGrid || !state.data) return;
+    const requests = (state.data.teamRequests || []).filter(wallMatches);
+    els.wallEmpty.classList.toggle("hidden", requests.length > 0);
+    els.wallGrid.innerHTML = requests.map((request) => {
+      const telegram = String(request.telegram || "").replace(/^@/, "");
+      const contact = telegram
+        ? `<a class="btn btn-lime" href="https://t.me/${encodeURIComponent(telegram)}" target="_blank" rel="noopener noreferrer">Написать</a>`
+        : `<span class="tag">Без Telegram</span>`;
+
+      return `
+        <article class="wall-card reveal" data-team-id="${request.id}">
+          <div class="wall-card-head">
+            <h3 class="wall-role">${ui.escapeHtml(request.roleTag)}</h3>
+            <span class="wall-status ${request.status === "Found" ? "found" : ""}">${request.status === "Found" ? "Тима собрана" : "Ищут тиму"}</span>
+          </div>
+          <div class="wall-event">${ui.escapeHtml(request.eventTitle)}</div>
+          <p class="wall-bio">${ui.escapeHtml(request.bio)}</p>
+          <div class="wall-footer">
+            <span class="wall-author">${ui.escapeHtml(request.author)}</span>
+            ${contact}
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    observeReveals();
+  }
+
+  function renderTeamModalList(eventId) {
+    if (!els.teamModalList || !state.data) return;
+    const requests = (state.data.teamRequests || []).filter((request) =>
+      request.status === "Active" && (!eventId || request.eventId === Number(eventId))
     );
 
-    return ev.title.toLowerCase().includes(q) ||
-      ev.location.toLowerCase().includes(q) ||
-      ev.category.toLowerCase().includes(q) ||
-      (ev.description && ev.description.toLowerCase().includes(q)) ||
-      (ev.organizer && ev.organizer.toLowerCase().includes(q)) ||
-      reqMatch;
-  });
-
-  if (filtered.length === 0) {
-    grid.innerHTML = '';
-    emptyBox.classList.remove('hidden');
-    return;
-  }
-
-  emptyBox.classList.add('hidden');
-  grid.innerHTML = filtered.map(ev => {
-    const visual = getEventBannerVisual(ev.themeVariant);
-    const highlightClass = state.highlightedEventId === ev.id ? 'is-highlighted' : '';
-
-    return `
-      <article id="event-${ev.id}" style="transform: rotate(${escapeHtml(ev.tilt)});" class="poster-card ${highlightClass}">
-        <div>
-          <div class="card-banner ${visual.banner}">
-            <div class="badge-row">
-              <span class="cat-badge" style="${visual.badge}">
-                ${escapeHtml(ev.category)}
-              </span>
-
-              ${ev.hasTeamCall ? `
-                <span class="urgent-badge">🔥 НУЖНЫ ЛЮДИ В ТИМУ</span>
-              ` : ''}
-            </div>
-
-            <h3 class="card-title">${escapeHtml(ev.title)}</h3>
-          </div>
-
-          <div class="card-body">
-            ${ev.description ? `<p class="card-desc">${escapeHtml(ev.description)}</p>` : ''}
-
-            <div class="meta-line">
-              <span class="meta-label-dark">КОГДА</span>
-              <span>${escapeHtml(ev.dateLabel)}</span>
-            </div>
-
-            <div class="meta-line">
-              <span class="meta-label-light">ГДЕ</span>
-              <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(ev.location)}</span>
-            </div>
-
-            <div class="going-row">
-              <div class="going-pill">
-                УЖЕ ИДУТ: <span style="color: var(--electric); font-size: 14px;">${ev.goingCount}</span>
+    els.teamModalList.innerHTML = requests.length
+      ? requests.map((request) => {
+          const telegram = String(request.telegram || "").replace(/^@/, "");
+          return `
+            <div class="team-mini">
+              <div>
+                <strong>${ui.escapeHtml(request.roleTag)}</strong>
+                <small>${ui.escapeHtml(request.author)} · ${ui.escapeHtml(request.eventTitle)}</small>
               </div>
-
-              ${ev.isGoing ? `<div class="stamp-badge">ТЫ В СПИСКЕ ✓</div>` : ''}
+              ${telegram ? `<a href="https://t.me/${encodeURIComponent(telegram)}" target="_blank" rel="noopener noreferrer">@${ui.escapeHtml(telegram)}</a>` : ""}
             </div>
-
-            <div class="card-owner-bar">
-              <span>${ev.organizer ? 'ОРГ: ' + escapeHtml(ev.organizer) : 'КАМПУС'}</span>
-              <div style="display: flex; gap: 6px;">
-                <button type="button" onclick="shareEventById(${ev.id})" class="mini-link-btn" title="Скопировать ссылку на событие">
-                  🔗 ШЕРИНГ
-                </button>
-                ${ev.isMine ? `
-                  <button type="button" onclick="deleteMyEvent(${ev.id})" class="mini-link-btn" title="Удалить свой ивент">
-                    ✕ УДАЛИТЬ
-                  </button>
-                ` : ''}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="ticket-perforation">
-          <button
-            type="button"
-            onclick="toggleGoing(${ev.id})"
-            class="brutal-btn ${ev.isGoing ? 'btn-ink' : 'btn-electric'} btn-md"
-          >
-            ${ev.isGoing ? 'В СПИСКЕ ✓' : 'Я В ДЕЛЕ!'}
-          </button>
-
-          <button
-            type="button"
-            onclick="openTeamModal(${ev.id}, false)"
-            class="brutal-btn btn-paper btn-paper-lime btn-md"
-          >
-            ТИМА (${ev.activeTeamCount})
-          </button>
-        </div>
-      </article>
-    `;
-  }).join('');
-}
-
-async function toggleGoing(eventId) {
-  try {
-    const profile = getStudentProfile();
-    const res = await apiRequest(`/api/events/${eventId}/going`, {
-      method: 'POST',
-      body: JSON.stringify({
-        studentLabel: profile.name || null,
-        telegram: profile.telegram || null
-      })
-    });
-
-    const ev = state.events.find(item => item.id === eventId);
-    if (ev) {
-      ev.isGoing = res.isGoing;
-      ev.goingCount = res.goingCount;
-      if (res.isGoing) {
-        showZineToast(`ШТАМП ПОСТАВЛЕН! ТЫ В СПИСКЕ НА «${ev.title}»`);
-      } else {
-        showZineToast(`ОТМЕТКА СНЯТА С «${ev.title}»`);
-      }
-    }
-
-    if (res.summary) {
-      state.summary = res.summary;
-      renderSummary();
-    }
-    renderEventCards();
-  } catch (err) {
-    showZineToast(err.message);
-  }
-}
-
-async function deleteMyEvent(eventId) {
-  try {
-    await apiRequest(`/api/events/${eventId}`, { method: 'DELETE' });
-    state.events = state.events.filter(e => e.id !== eventId);
-    state.teamRequests = state.teamRequests.filter(r => r.eventId !== eventId);
-    await refreshSummary();
-    renderFilterStickers();
-    renderEventCards();
-    renderTeammatesWall();
-    showZineToast('ИВЕНТ УДАЛЕН С ДОСКИ');
-  } catch (err) {
-    showZineToast(err.message);
-  }
-}
-
-function getStickerVisual(variant, status) {
-  if (status === 'found') {
-    return {
-      card: 'theme-paper zine-hatch',
-      roleBadge: 'background: var(--lime); color: var(--ink);',
-      isDarkText: true
-    };
-  }
-  if (variant === 0) {
-    return {
-      card: 'theme-paper',
-      roleBadge: 'background: var(--electric); color: var(--paper);',
-      isDarkText: true
-    };
-  }
-  if (variant === 1) {
-    return {
-      card: 'theme-electric',
-      roleBadge: 'background: var(--lime); color: var(--ink);',
-      isDarkText: false
-    };
-  }
-  return {
-    card: 'theme-lime',
-    roleBadge: 'background: var(--ink); color: var(--paper);',
-    isDarkText: true
-  };
-}
-
-function setWallStatusFilter(status) {
-  state.wallStatusFilter = status;
-  const activeBtn = document.getElementById('wallTabActive');
-  const foundBtn = document.getElementById('wallTabFound');
-  const allBtn = document.getElementById('wallTabAll');
-
-  [activeBtn, foundBtn, allBtn].forEach(btn => {
-    btn.classList.remove('btn-lime');
-    btn.classList.add('btn-paper');
-  });
-
-  const currentBtn = status === 'active' ? activeBtn : status === 'found' ? foundBtn : allBtn;
-  currentBtn.classList.remove('btn-paper');
-  currentBtn.classList.add('btn-lime');
-
-  renderTeammatesWall();
-}
-
-function renderTeammatesWall() {
-  const wall = document.getElementById('teammatesWallGrid');
-  const emptyBox = document.getElementById('wallEmptyBox');
-  const q = state.wallSearchText.trim().toLowerCase();
-
-  const activeCount = state.teamRequests.filter(r => r.status === 'active').length;
-  const foundCount = state.teamRequests.filter(r => r.status === 'found').length;
-  document.getElementById('wallTabActive').textContent = `ИЩУТ ТИМУ (${activeCount})`;
-  document.getElementById('wallTabFound').textContent = `ТИМА СОБРАНА ✓ (${foundCount})`;
-  document.getElementById('wallTabAll').textContent = `ВСЕ СТИКЕРЫ (${state.teamRequests.length})`;
-
-  const items = state.teamRequests.filter(req => {
-    const matchStatus = state.wallStatusFilter === 'all' || req.status === state.wallStatusFilter;
-    if (!matchStatus) return false;
-    if (!q) return true;
-    return req.author.toLowerCase().includes(q) ||
-      req.roleTag.toLowerCase().includes(q) ||
-      req.bio.toLowerCase().includes(q) ||
-      req.telegram.toLowerCase().includes(q) ||
-      req.eventTitle.toLowerCase().includes(q);
-  });
-
-  if (items.length === 0) {
-    wall.innerHTML = '';
-    emptyBox.classList.remove('hidden');
-    return;
+          `;
+        }).join("")
+      : `<p class="field-hint">Пока никто не ищет тиму на это событие. Будь первым.</p>`;
   }
 
-  emptyBox.classList.add('hidden');
-  wall.innerHTML = items.map(req => {
-    const vis = getStickerVisual(req.themeVariant, req.status);
-    const tgClean = req.telegram.replace(/^@/, '');
-
-    return `
-      <div style="transform: rotate(${escapeHtml(req.tilt)});" class="wall-sticker ${vis.card}">
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <div class="wall-sticker-top">
-            <span class="role-pill" style="${vis.roleBadge}">
-              ${escapeHtml(req.roleTag)}
-            </span>
-            <span class="author-pill">
-              ${escapeHtml(req.author)}
-            </span>
-          </div>
-
-          ${req.status === 'found' ? `
-            <div>
-              <span class="stamp-badge" style="display: inline-block;">ТИМА СОБРАНА ✓</span>
-            </div>
-          ` : ''}
-
-          <button type="button" onclick="openTeamModal(${req.eventId}, false)" class="wall-event-link">
-            → ${escapeHtml(req.eventTitle)}
-          </button>
-
-          <p class="wall-bio">«${escapeHtml(req.bio)}»</p>
-
-          ${req.isMine ? `
-            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-              <button type="button" onclick="toggleTeamRequestStatus(${req.id}, '${req.status === 'active' ? 'found' : 'active'}')" class="mini-link-btn" style="background: var(--paper); color: var(--ink);">
-                ${req.status === 'active' ? '✓ ТИМА НАЙДЕНА' : '↺ ВЕРНУТЬ В ПОИСК'}
-              </button>
-              <button type="button" onclick="deleteTeamRequest(${req.id})" class="mini-link-btn" style="background: var(--paper); color: var(--ink);">
-                ✕ СНЯТЬ
-              </button>
-            </div>
-          ` : ''}
-        </div>
-
-        <div class="wall-footer ${vis.isDarkText ? 'wall-footer-dark-border' : 'wall-footer-light-border'}">
-          <span class="tg-pill">${escapeHtml(req.telegram)}</span>
-
-          <div style="display: flex; gap: 6px;">
-            <button type="button" onclick="copyTgByRequestId(${req.id})" class="brutal-btn btn-lime btn-sm">
-              СКОПИРОВАТЬ TG
-            </button>
-            <a href="https://t.me/${encodeURIComponent(tgClean)}" target="_blank" rel="noopener" onclick="trackTgClick()" class="brutal-btn btn-paper btn-sm">
-              TG ↗
-            </a>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-async function trackTgClick() {
-  try {
-    const summary = await apiRequest('/api/analytics/tg-click', { method: 'POST', body: '{}' });
-    state.summary = summary;
-  } catch (_) {}
-}
-
-function copyTgByRequestId(requestId) {
-  const req = state.teamRequests.find(r => r.id === requestId);
-  if (!req) return;
-  return copyTgContact(req.telegram, req.author);
-}
-
-function shareEventById(eventId) {
-  const ev = state.events.find(e => e.id === eventId);
-  return shareEventLink(eventId, ev ? ev.title : 'ДВИЖ КАМПУСА');
-}
-
-async function copyTgContact(tg, author) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(tg);
-    } else {
-      fallbackCopyText(tg);
-    }
-  } catch (_) {
-    fallbackCopyText(tg);
+  function fillTeamEventSelect(selectedId) {
+    if (!els.teamEventSelect || !state.data) return;
+    const events = (state.data.events || []).filter((event) => event.status === "Published");
+    els.teamEventSelect.innerHTML = events.map((event) => `
+      <option value="${event.id}" ${Number(selectedId) === event.id ? "selected" : ""}>
+        ${ui.escapeHtml(event.title)} · ${ui.escapeHtml(ui.formatDay(event.startsAt))}
+      </option>
+    `).join("");
   }
 
-  trackTgClick();
-  const shortAuthor = (author || '').split(',')[0].trim();
-  showZineToast(`КОНТАКТ ${tg} (${shortAuthor}) СКОПИРОВАН!`);
-}
-
-async function shareEventLink(eventId, title) {
-  const url = `${window.location.origin}/#event-${eventId}`;
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(url);
-    } else {
-      fallbackCopyText(url);
-    }
-  } catch (_) {
-    fallbackCopyText(url);
-  }
-  showZineToast(`ССЫЛКА НА «${title}» В БУФЕРЕ — КИДАЙ В ЧАТ ГРУППЫ!`);
-}
-
-function fallbackCopyText(text) {
-  const el = document.createElement('textarea');
-  el.value = text;
-  el.setAttribute('readonly', '');
-  el.style.position = 'fixed';
-  el.style.left = '-9999px';
-  el.style.opacity = '0';
-  document.body.appendChild(el);
-  el.focus();
-  el.select();
-  el.setSelectionRange(0, 99999);
-  try { document.execCommand('copy'); } catch (_) {}
-  document.body.removeChild(el);
-}
-
-function openTeamModal(eventId = null, focusForm = false) {
-  state.activeModalEventId = eventId;
-  const modal = document.getElementById('teamModal');
-  const titleEl = document.getElementById('teamModalTitle');
-  const tagEl = document.getElementById('teamModalTag');
-  const selectEl = document.getElementById('formTeamEvent');
-
-  selectEl.innerHTML = state.events.map(ev => `
-    <option value="${ev.id}" ${ev.id === eventId ? 'selected' : ''}>${escapeHtml(ev.title)}</option>
-  `).join('');
-
-  if (eventId) {
-    const ev = state.events.find(e => e.id === eventId);
-    tagEl.textContent = 'ТИМА НА ЭТОТ ДВИЖ';
-    titleEl.textContent = ev ? ev.title : 'МЕРОПРИЯТИЕ КАМПУСА';
-  } else {
-    tagEl.textContent = 'ОБЩАЯ СТЕНА КАМПУСА';
-    titleEl.textContent = 'ВСЕ СТУДЕНТЫ В ПОИСКЕ ТИМЫ';
-  }
-
-  prefillTeamFormFromProfile();
-  renderModalTeamList();
-
-  modal.classList.remove('hidden');
-
-  if (focusForm) {
-    setTimeout(() => {
-      const authorEl = document.getElementById('formTeamAuthor');
-      if (authorEl && !authorEl.value) {
-        authorEl.focus();
-      } else {
-        document.getElementById('formTeamRole').focus();
-      }
-    }, 80);
-  }
-}
-
-function prefillTeamFormFromProfile() {
-  const profile = getStudentProfile();
-  const authorInput = document.getElementById('formTeamAuthor');
-  const tgInput = document.getElementById('formTeamTg');
-  if (profile.name && !authorInput.value) authorInput.value = profile.name;
-  if (profile.telegram && !tgInput.value) tgInput.value = profile.telegram;
-}
-
-function closeTeamModal() {
-  document.getElementById('teamModal').classList.add('hidden');
-}
-
-function renderModalTeamList() {
-  const listEl = document.getElementById('teamModalList');
-  const counterEl = document.getElementById('teamModalCounter');
-
-  const items = state.activeModalEventId
-    ? state.teamRequests.filter(r => r.eventId === state.activeModalEventId && r.status === 'active')
-    : state.teamRequests.filter(r => r.status === 'active');
-
-  counterEl.textContent = `${items.length} АНКЕТ`;
-
-  if (items.length === 0) {
-    listEl.innerHTML = `
-      <div style="background: var(--paper); border: 3px dashed var(--ink); border-radius: 16px; padding: 20px; text-align: center; font-weight: 700; font-size: 14px;">
-        На этот движ пока никто не повесил стикер. Будь первым — заполни форму ниже!
-      </div>
-    `;
-    return;
-  }
-
-  listEl.innerHTML = items.map(req => {
-    const tgClean = req.telegram.replace(/^@/, '');
-    return `
-      <div class="modal-request-item shadow-brutal-sm">
-        <div style="display: flex; flex-direction: column; gap: 6px;">
-          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
-            <span class="cat-badge" style="background: var(--ink); color: var(--paper);">
-              ${escapeHtml(req.roleTag)}
-            </span>
-            <span style="font-weight: 900; font-size: 12px; color: var(--electric);">${escapeHtml(req.author)}</span>
-            ${!state.activeModalEventId ? `<span style="font-size: 11px; font-weight: 700;">• ${escapeHtml(req.eventTitle)}</span>` : ''}
-          </div>
-          <p style="margin: 0; font-weight: 700; font-size: 13px;">${escapeHtml(req.bio)}</p>
-        </div>
-
-        <div style="display: flex; gap: 6px; flex-shrink: 0;">
-          <button type="button" onclick="copyTgByRequestId(${req.id})" class="brutal-btn btn-lime btn-sm">
-            ${escapeHtml(req.telegram)} 📋
-          </button>
-          <a href="https://t.me/${encodeURIComponent(tgClean)}" target="_blank" rel="noopener" onclick="trackTgClick()" class="brutal-btn btn-paper btn-sm">
-            ↗
-          </a>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-document.getElementById('teamRequestForm').addEventListener('submit', async function (e) {
-  e.preventDefault();
-
-  const eventId = parseInt(document.getElementById('formTeamEvent').value, 10);
-  const author = document.getElementById('formTeamAuthor').value.trim();
-  const roleTag = document.getElementById('formTeamRole').value.trim();
-  const telegram = document.getElementById('formTeamTg').value.trim();
-  const bio = document.getElementById('formTeamBio').value.trim();
-
-  try {
-    const created = await apiRequest('/api/team-requests', {
-      method: 'POST',
-      body: JSON.stringify({ eventId, author, roleTag, bio, telegram })
-    });
-
-    saveStudentProfile({ name: author, telegram: created.telegram });
-
-    state.teamRequests.unshift(created);
-    const ev = state.events.find(item => item.id === eventId);
-    if (ev) {
-      ev.activeTeamCount += 1;
-      ev.hasTeamCall = true;
-    }
-
-    await refreshSummary();
-    this.reset();
-    document.getElementById('formTeamEvent').value = eventId;
-    prefillTeamFormFromProfile();
-
-    renderEventCards();
-    renderTeammatesWall();
-    renderModalTeamList();
-    showZineToast('СТИКЕР ПОВЕШЕН НА СТЕНУ! ЖДИ СООБЩЕНИЙ В TG');
-  } catch (err) {
-    showZineToast(err.message);
-  }
-});
-
-async function toggleTeamRequestStatus(requestId, nextStatus) {
-  try {
-    const updated = await apiRequest(`/api/team-requests/${requestId}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: nextStatus })
-    });
-
-    const idx = state.teamRequests.findIndex(r => r.id === requestId);
-    if (idx !== -1) state.teamRequests[idx] = updated;
-
-    const freshEvents = await apiRequest('/api/events', { method: 'GET' });
-    state.events = freshEvents;
-    await refreshSummary();
-
-    renderEventCards();
-    renderTeammatesWall();
-    showZineToast(nextStatus === 'found' ? 'КАЙФ! ТИМА СОБРАНА ✓' : 'СТИКЕР СНОВА В ПОИСКЕ');
-  } catch (err) {
-    showZineToast(err.message);
-  }
-}
-
-async function deleteTeamRequest(requestId) {
-  try {
-    await apiRequest(`/api/team-requests/${requestId}`, { method: 'DELETE' });
-    state.teamRequests = state.teamRequests.filter(r => r.id !== requestId);
-    state.events = await apiRequest('/api/events', { method: 'GET' });
-    await refreshSummary();
-    renderEventCards();
-    renderTeammatesWall();
-    showZineToast('СТИКЕР СНЯТ СО СТЕНЫ');
-  } catch (err) {
-    showZineToast(err.message);
-  }
-}
-
-function openCreateEventModal() {
-  document.getElementById('createEventModal').classList.remove('hidden');
-  setTimeout(() => document.getElementById('newEventTitle').focus(), 80);
-}
-
-function closeCreateEventModal() {
-  document.getElementById('createEventModal').classList.add('hidden');
-}
-
-document.getElementById('createEventForm').addEventListener('submit', async function (e) {
-  e.preventDefault();
-
-  const payload = {
-    title: document.getElementById('newEventTitle').value.trim(),
-    category: document.getElementById('newEventCategory').value,
-    dateLabel: document.getElementById('newEventDate').value.trim(),
-    location: document.getElementById('newEventLocation').value.trim(),
-    organizer: document.getElementById('newEventOrganizer').value.trim(),
-    description: document.getElementById('newEventDescription').value.trim(),
-    urgentTeam: document.getElementById('newEventNeedTeam').checked
-  };
-
-  try {
-    const created = await apiRequest('/api/events', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-
-    state.events.unshift(created);
-    await refreshSummary();
-
-    this.reset();
-    document.getElementById('newEventNeedTeam').checked = true;
-    closeCreateEventModal();
-    renderFilterStickers();
-    renderEventCards();
-    scrollToAfisha();
-    showZineToast('НОВЫЙ ДВИЖ ОПУБЛИКОВАН В АФИШЕ!');
-  } catch (err) {
-    showZineToast(err.message);
-  }
-});
-
-function openProfileModal() {
-  const profile = getStudentProfile();
-  document.getElementById('profileNameInput').value = profile.name || '';
-  document.getElementById('profileTgInput').value = profile.telegram || '';
-  document.getElementById('profileModal').classList.remove('hidden');
-}
-
-function closeProfileModal() {
-  document.getElementById('profileModal').classList.add('hidden');
-}
-
-document.getElementById('profileForm').addEventListener('submit', function (e) {
-  e.preventDefault();
-  const name = document.getElementById('profileNameInput').value.trim();
-  let telegram = document.getElementById('profileTgInput').value.trim();
-  if (telegram && !telegram.startsWith('@')) {
-    telegram = '@' + telegram.replace(/^https?:\/\/t\.me\//i, '').replace(/^t\.me\//i, '');
-  }
-
-  saveStudentProfile({ name, telegram });
-  closeProfileModal();
-  showZineToast('ПРОФИЛЬ СОХРАНЕН — АНКЕТЫ ЗАПОЛНЯТСЯ В 1 КЛИК');
-});
-
-function clearStudentProfile() {
-  localStorage.removeItem(STORAGE_KEYS.profile);
-  updateProfilePill();
-  closeProfileModal();
-  showZineToast('ПРОФИЛЬ ОЧИЩЕН');
-}
-
-async function openOrganizerModal() {
-  document.getElementById('organizerModal').classList.remove('hidden');
-  await refreshSummary();
-  renderOrganizerDashboard();
-}
-
-function closeOrganizerModal() {
-  document.getElementById('organizerModal').classList.add('hidden');
-}
-
-function renderOrganizerDashboard() {
-  if (!state.summary) return;
-  const s = state.summary;
-
-  document.getElementById('organizerKpiGrid').innerHTML = `
-    <div class="kpi-card theme-paper">
-      <div class="stat-number" style="color: var(--electric); font-size: 28px;">${s.totalGoingCount}</div>
-      <div class="stat-caption">ВСЕГО ОТМЕТОК «В ДЕЛЕ»</div>
-    </div>
-    <div class="kpi-card theme-lime">
-      <div class="stat-number" style="font-size: 28px;">${s.confirmedCheckInsCount}</div>
-      <div class="stat-caption">ЧЕК-ИН НА МЕСТЕ (NSM)</div>
-    </div>
-    <div class="kpi-card theme-electric">
-      <div class="stat-number" style="color: var(--lime); font-size: 28px;">${s.formedTeamsCount}</div>
-      <div class="stat-caption">СОБРАННЫХ КОМАНД</div>
-    </div>
-    <div class="kpi-card theme-ink">
-      <div class="stat-number" style="color: var(--lime); font-size: 28px;">${s.tgClicksCount}</div>
-      <div class="stat-caption">ПЕРЕХОДОВ В TELEGRAM</div>
-    </div>
-  `;
-
-  const maxGoing = Math.max(1, ...s.categoryStats.map(c => c.goingCount));
-  document.getElementById('organizerCategoryBars').innerHTML = s.categoryStats.map(c => {
-    const pct = Math.round((c.goingCount / maxGoing) * 100);
-    return `
-      <div>
-        <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; margin-bottom: 4px;">
-          <span>${escapeHtml(c.category)} (${c.eventCount})</span>
-          <span>${c.goingCount} УЧ. / ${c.activeTeamRequests} В ПОИСКЕ</span>
-        </div>
-        <div class="cat-bar-track">
-          <div class="cat-bar-fill" style="width: ${pct}%;"></div>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  const selectEl = document.getElementById('orgEventSelect');
-  selectEl.innerHTML = state.events.map(ev => `
-    <option value="${ev.id}">${escapeHtml(ev.title)}</option>
-  `).join('');
-
-  if (state.events.length > 0) {
-    loadOrganizerParticipants(selectEl.value);
-  }
-}
-
-async function loadOrganizerParticipants(eventId) {
-  const listEl = document.getElementById('orgParticipantsList');
-  const badgeEl = document.getElementById('orgCheckInBadge');
-  try {
-    const participants = await apiRequest(`/api/events/${eventId}/participants`, { method: 'GET' });
-    const checkedCount = participants.filter(p => p.checkedIn).length;
-    badgeEl.textContent = `${checkedCount} / ${participants.length}`;
-
-    if (participants.length === 0) {
-      listEl.innerHTML = `<div style="font-size: 12px; font-weight: 700; padding: 12px; border: 2px dashed var(--ink); border-radius: 10px;">Пока нет отметок из приложения. Как только студенты нажмут «Я В ДЕЛЕ!», они появятся здесь.</div>`;
+  function renderTeamForm() {
+    if (!els.teamForm) return;
+    const formCard = els.teamForm;
+    if (!state.user) {
+      formCard.innerHTML = `
+        <div class="form-head"><span class="live-pill">нужен вход</span><strong>Войди, чтобы повесить анкету</strong></div>
+        <p class="field-hint">Так на стене будут только живые студенты, а не анонимные боты.</p>
+        <a class="btn btn-electric btn-block" href="${ui.loginUrl("/#wall")}">Войти и продолжить</a>
+      `;
       return;
     }
 
-    listEl.innerHTML = participants.map(p => `
-      <div class="participant-row">
-        <div>
-          <div style="font-weight: 900; font-size: 12px;">${escapeHtml(p.studentLabel)}</div>
-          <div class="font-mono" style="font-size: 11px;">${escapeHtml(p.telegram || 'без @tg')}</div>
-        </div>
-        <button
-          type="button"
-          data-event-id="${eventId}"
-          data-student-id="${escapeHtml(p.studentId)}"
-          data-next="${!p.checkedIn}"
-          onclick="toggleParticipantCheckIn(Number(this.dataset.eventId), this.dataset.studentId, this.dataset.next === 'true')"
-          class="brutal-btn ${p.checkedIn ? 'btn-lime' : 'btn-paper'} btn-sm"
-        >
-          ${p.checkedIn ? 'ПРИШЁЛ ✓' : 'ОТМЕТИТЬ'}
-        </button>
+    formCard.innerHTML = `
+      <div class="form-head">
+        <span class="live-pill">+ новая анкета</span>
+        <strong>Вписаться в поиск тимы</strong>
       </div>
-    `).join('');
-  } catch (err) {
-    listEl.innerHTML = `<div style="font-size: 12px; font-weight: 700;">${escapeHtml(err.message)}</div>`;
-  }
-}
+      <div class="form-grid">
+        <label class="field">
+          <span>Куда идём</span>
+          <select id="teamEventSelect" required></select>
+        </label>
+        <label class="field">
+          <span>Кого ищешь / роль</span>
+          <input id="teamRoleInput" type="text" maxlength="80" required placeholder="Напр.: бэкендер на хакатон" />
+        </label>
+      </div>
+      <label class="field">
+        <span>Пара слов о себе</span>
+        <textarea id="teamBioInput" rows="3" maxlength="400" required placeholder="Пишу на C#, тащу пиццу и питч. Ищу фронт и дизайн."></textarea>
+      </label>
+      <label class="field">
+        <span>Твой Telegram</span>
+        <input id="teamTelegramInput" type="text" maxlength="40" required placeholder="@username" />
+      </label>
+      <button class="btn btn-lime btn-block" type="submit">Закинуть анкету <span aria-hidden="true">🔥</span></button>
+    `;
 
-async function toggleParticipantCheckIn(eventId, studentId, nextCheckedIn) {
-  try {
-    await apiRequest(`/api/events/${eventId}/checkin`, {
-      method: 'POST',
-      body: JSON.stringify({ studentId, checkedIn: nextCheckedIn })
+    els.teamEventSelect = document.getElementById("teamEventSelect");
+    els.teamRole = document.getElementById("teamRoleInput");
+    els.teamBio = document.getElementById("teamBioInput");
+    els.teamTelegram = document.getElementById("teamTelegramInput");
+    fillTeamEventSelect(state.activeEventId);
+    bindTeamForm();
+  }
+
+  function bindTeamForm() {
+    if (!els.teamForm || els.teamForm.dataset.bound === "1") return;
+    els.teamForm.dataset.bound = "1";
+    els.teamForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!state.user) {
+        window.location.href = ui.loginUrl("/#wall");
+        return;
+      }
+
+      const button = els.teamForm.querySelector("button[type=submit]");
+      button.disabled = true;
+      try {
+        await api.post("/api/team-requests", {
+          eventId: Number(els.teamEventSelect.value),
+          roleTag: els.teamRole.value.trim(),
+          bio: els.teamBio.value.trim(),
+          telegram: els.teamTelegram.value.trim()
+        });
+        ui.toast("Анкета на стене. Теперь тебя найдут.");
+        els.teamForm.reset();
+        await loadData();
+        renderTeamModalList(els.teamEventSelect.value);
+      } catch (error) {
+        ui.toast(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
     });
-    await refreshSummary();
-    await loadOrganizerParticipants(eventId);
-    renderOrganizerDashboard();
-  } catch (err) {
-    showZineToast(err.message);
   }
-}
 
-async function refreshSummary() {
-  try {
-    state.summary = await apiRequest('/api/analytics/summary', { method: 'GET' });
-    renderSummary();
-  } catch (_) {}
-}
-
-let toastTimer;
-function showZineToast(text) {
-  const toast = document.getElementById('zineToast');
-  document.getElementById('zineToastText').textContent = text;
-  toast.classList.add('is-visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('is-visible');
-  }, 3200);
-}
-
-function scrollToAfisha() {
-  document.getElementById('afisha-section').scrollIntoView({ behavior: 'smooth' });
-}
-
-function handleHashDeepLink() {
-  const match = /^#event-(\d+)$/.exec(window.location.hash);
-  if (!match) return;
-  const targetId = parseInt(match[1], 10);
-  const el = document.getElementById(`event-${targetId}`);
-  if (el) {
-    state.highlightedEventId = targetId;
-    renderEventCards();
-    setTimeout(() => {
-      const updatedEl = document.getElementById(`event-${targetId}`);
-      if (updatedEl) updatedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 100);
+  function openTeamModal(eventId) {
+    state.activeEventId = eventId ? Number(eventId) : null;
+    fillTeamEventSelect(state.activeEventId);
+    renderTeamModalList(state.activeEventId);
+    renderTeamForm();
+    openModal(els.teamModal);
   }
-}
 
-document.getElementById('heroSearchInput').addEventListener('input', function (e) {
-  state.searchText = e.target.value;
-  renderEventCards();
-});
+  function openEventModal(eventId) {
+    if (!state.data) return;
+    const event = state.data.events.find((item) => item.id === Number(eventId));
+    if (!event) return;
 
-document.getElementById('urgentTeamToggle').addEventListener('change', function (e) {
-  state.onlyUrgentTeam = e.target.checked;
-  renderEventCards();
-});
+    els.eventModalTitle.textContent = event.title;
+    els.eventModalTag.textContent = `${event.category} · ${ui.formatDate(event.startsAt)}`;
+    const requests = (state.data.teamRequests || []).filter((request) =>
+      request.eventId === event.id && request.status === "Active"
+    );
 
-document.getElementById('wallSearchInput').addEventListener('input', function (e) {
-  state.wallSearchText = e.target.value;
-  renderTeammatesWall();
-});
+    els.eventModalBody.innerHTML = `
+      <div class="detail-grid">
+        <div class="detail-box"><small>Когда</small><strong>${ui.escapeHtml(ui.formatDate(event.startsAt))}</strong></div>
+        <div class="detail-box"><small>Где</small><strong>${ui.escapeHtml(event.location)}</strong></div>
+        <div class="detail-box"><small>Организатор</small><strong>${ui.escapeHtml(event.organizer)}</strong></div>
+        <div class="detail-box"><small>Участие</small><strong>${event.goingCount} ${plural(event.goingCount, "человек", "человека", "человек")}${event.capacity ? ` из ${event.capacity}` : ""}</strong></div>
+      </div>
+      <p class="detail-description">${ui.escapeHtml(event.description || "Описание скоро появится.")}</p>
+      <div class="form-row">
+        <button class="btn ${event.isGoing ? "btn-lime" : "btn-electric"}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? "Я в деле ✓" : "Я в деле"}</button>
+        <button class="btn btn-ghost" type="button" data-action="team-from-event" data-id="${event.id}">Найти тиму</button>
+      </div>
+      <h4>Кто ищет тиму на это событие</h4>
+      <div class="team-modal-list">
+        ${requests.length ? requests.map((request) => {
+          const telegram = String(request.telegram || "").replace(/^@/, "");
+          return `
+            <div class="team-mini">
+              <div><strong>${ui.escapeHtml(request.roleTag)}</strong><small>${ui.escapeHtml(request.author)}</small></div>
+              ${telegram ? `<a href="https://t.me/${encodeURIComponent(telegram)}" target="_blank" rel="noopener noreferrer">@${ui.escapeHtml(telegram)}</a>` : ""}
+            </div>
+          `;
+        }).join("") : `<p class="field-hint">Пока никого. Закинь свою анкету первой.</p>`}
+      </div>
+    `;
 
-['teamModal', 'createEventModal', 'profileModal', 'organizerModal'].forEach(id => {
-  document.getElementById(id).addEventListener('click', function (e) {
-    if (e.target === this) this.classList.add('hidden');
-  });
-});
-
-document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape') {
-    closeTeamModal();
-    closeCreateEventModal();
-    closeProfileModal();
-    closeOrganizerModal();
+    openModal(els.eventModal);
   }
-});
 
-window.addEventListener('DOMContentLoaded', () => {
-  updateProfilePill();
-  loadBootstrap();
-});
+  async function toggleGoing(eventId) {
+    if (!state.user) {
+      window.location.href = ui.loginUrl("/#afisha");
+      return;
+    }
+
+    try {
+      await api.post(`/api/events/${eventId}/going`);
+      ui.toast("Отметка обновлена. Увидимся на движе!");
+      await loadData();
+      if (!els.eventModal.classList.contains("hidden")) {
+        openEventModal(eventId);
+      }
+    } catch (error) {
+      ui.toast(error.message, true);
+    }
+  }
+
+  function openModal(modal) {
+    if (!modal) return;
+    modal.classList.remove("hidden");
+    document.body.classList.add("modal-open");
+    const focusable = modal.querySelector("button, a, input, select, textarea");
+    if (focusable) focusable.focus();
+  }
+
+  function closeModal(modal) {
+    if (!modal) return;
+    modal.classList.add("hidden");
+    if (!document.querySelector(".modal:not(.hidden)")) {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
+  function closeAllModals() {
+    document.querySelectorAll(".modal").forEach((modal) => modal.classList.add("hidden"));
+    document.body.classList.remove("modal-open");
+  }
+
+  function statusLabel(status) {
+    return {
+      Draft: "Черновик",
+      Pending: "На модерации",
+      Published: "Опубликовано",
+      Rejected: "Отклонено",
+      Archived: "В архиве"
+    }[status] || status;
+  }
+
+  function plural(number, one, few, many) {
+    const mod10 = number % 10;
+    const mod100 = number % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+    return many;
+  }
+
+  function observeReveals() {
+    const items = document.querySelectorAll(".reveal:not(.is-visible)");
+    if (!("IntersectionObserver" in window)) {
+      items.forEach((item) => item.classList.add("is-visible"));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08 });
+
+    items.forEach((item) => observer.observe(item));
+  }
+
+  async function loadData() {
+    state.data = await api.get("/api/bootstrap");
+    state.user = state.data.currentUser;
+    renderHeader();
+    renderStats();
+    renderCategories();
+    renderEvents();
+    renderWall();
+    fillTeamEventSelect(state.activeEventId);
+  }
+
+  function bindEvents() {
+    document.querySelectorAll("[data-open-team]").forEach((button) => {
+      button.addEventListener("click", () => openTeamModal(null));
+    });
+
+    if (els.categoryFilters) {
+      els.categoryFilters.addEventListener("click", (event) => {
+        const chip = event.target.closest("[data-category]");
+        if (!chip) return;
+        state.category = chip.dataset.category;
+        renderCategories();
+        renderEvents();
+      });
+    }
+
+    if (els.afishaSearch) {
+      els.afishaSearch.addEventListener("input", ui.debounce(() => {
+        state.search = els.afishaSearch.value.trim();
+        renderEvents();
+      }, 180));
+    }
+
+    if (els.urgentToggle) {
+      els.urgentToggle.addEventListener("change", () => {
+        state.urgentOnly = els.urgentToggle.checked;
+        renderEvents();
+      });
+    }
+
+    const reset = document.getElementById("resetFiltersBtn");
+    if (reset) {
+      reset.addEventListener("click", () => {
+        state.category = "ВСЕ";
+        state.search = "";
+        state.urgentOnly = false;
+        if (els.afishaSearch) els.afishaSearch.value = "";
+        if (els.urgentToggle) els.urgentToggle.checked = false;
+        renderCategories();
+        renderEvents();
+      });
+    }
+
+    if (els.wallTabs) {
+      els.wallTabs.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-wall-status]");
+        if (!button) return;
+        state.wallStatus = button.dataset.wallStatus;
+        els.wallTabs.querySelectorAll(".seg-btn").forEach((item) => {
+          item.classList.toggle("is-active", item === button);
+          item.setAttribute("aria-selected", item === button ? "true" : "false");
+        });
+        renderWall();
+      });
+    }
+
+    if (els.wallSearch) {
+      els.wallSearch.addEventListener("input", ui.debounce(() => {
+        state.wallSearch = els.wallSearch.value.trim();
+        renderWall();
+      }, 180));
+    }
+
+    if (els.eventsGrid) {
+      els.eventsGrid.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-action]");
+        if (!button) return;
+        const id = Number(button.dataset.id);
+        if (button.dataset.action === "details") openEventModal(id);
+        if (button.dataset.action === "going") toggleGoing(id);
+      });
+    }
+
+    if (els.eventModalBody) {
+      els.eventModalBody.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-action]");
+        if (!button) return;
+        const id = Number(button.dataset.id);
+        if (button.dataset.action === "going") toggleGoing(id);
+        if (button.dataset.action === "team-from-event") {
+          closeModal(els.eventModal);
+          openTeamModal(id);
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-close-modal]").forEach((button) => {
+      button.addEventListener("click", () => closeModal(button.closest(".modal")));
+    });
+
+    document.querySelectorAll(".modal").forEach((modal) => {
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeModal(modal);
+      });
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeAllModals();
+    });
+
+    const heroSearch = document.getElementById("heroSearchForm");
+    if (heroSearch) {
+      heroSearch.addEventListener("submit", (event) => {
+        event.preventDefault();
+        state.search = document.getElementById("heroSearchInput").value.trim();
+        if (els.afishaSearch) els.afishaSearch.value = state.search;
+        renderEvents();
+        document.getElementById("afisha").scrollIntoView({ behavior: "smooth" });
+      });
+    }
+
+    if (els.navToggle) {
+      els.navToggle.addEventListener("click", () => {
+        const open = els.siteNav.classList.toggle("is-open");
+        els.navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+    }
+
+    document.querySelectorAll(".site-nav a").forEach((link) => {
+      link.addEventListener("click", () => {
+        els.siteNav.classList.remove("is-open");
+        els.navToggle.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+
+  async function init() {
+    bindEvents();
+    try {
+      await loadData();
+    } catch (error) {
+      ui.toast(error.message, true);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();

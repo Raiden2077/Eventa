@@ -2,7 +2,10 @@
 **/obj/
 .vs/
 *.user
-src/Eventa.Api/data/
+*.db
+*.db-shm
+*.db-wal
+App_Data/
 TestResults/
 *.pptx
 *.ppt

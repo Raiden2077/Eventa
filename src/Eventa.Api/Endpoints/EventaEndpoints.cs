@@ -1,6 +1,10 @@
 using System.Text;
-using Eventa.Api.Models;
-using Eventa.Api.Storage;
+using Eventa.Api.Auth;
+using Eventa.Api.Contracts;
+using Eventa.Api.Data;
+using Eventa.Api.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Eventa.Api.Endpoints;
 
@@ -10,273 +14,521 @@ public static class EventaEndpoints
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/health", async (JsonEventaStore store, CancellationToken ct) =>
+        api.MapGet("/health", async (EventaService service, CancellationToken ct) =>
         {
-            var summary = await store.GetSummaryAsync(ct);
+            var department = await service.GetDepartmentAsync(ct);
+            var summary = await service.GetSummaryAsync(department.Id, ct);
             return Results.Ok(new
             {
                 status = "ok",
                 eventsCount = summary.TotalEvents,
-                activeTeamRequestsCount = summary.ActiveTeamRequestsCount
+                activeTeamRequestsCount = summary.ActiveTeamRequests
             });
         });
 
-        api.MapGet("/bootstrap", async (HttpContext ctx, JsonEventaStore store, CancellationToken ct) =>
+        api.MapGet("/department", async (EventaService service, CancellationToken ct) =>
+            Results.Ok(await service.GetDepartmentAsync(ct)));
+
+        api.MapGet("/bootstrap", async (
+            CurrentUserService current,
+            EventaService service,
+            CancellationToken ct) =>
         {
-            var (studentId, ownerToken) = ReadIdentity(ctx);
-            var data = await store.GetBootstrapAsync(studentId, ownerToken, ct);
-            return Results.Ok(data);
+            var viewer = await current.GetAsync();
+            return Results.Ok(await service.GetBootstrapAsync(viewer, ct));
         });
 
         api.MapGet("/events", async (
-            HttpContext ctx,
-            JsonEventaStore store,
+            CurrentUserService current,
+            EventaService service,
             string? category,
             bool urgentOnly = false,
             string? q = null,
+            bool mine = false,
             CancellationToken ct = default) =>
         {
-            var (studentId, ownerToken) = ReadIdentity(ctx);
-            var events = await store.GetEventsAsync(studentId, ownerToken, category, urgentOnly, q, ct);
+            var viewer = await current.GetAsync();
+            var events = await service.GetEventsAsync(viewer, category, urgentOnly, q, ct, mine);
             return Results.Ok(events);
         });
 
-        api.MapPost("/events", async (
-            HttpContext ctx,
-            CreateEventRequest req,
-            JsonEventaStore store,
+        api.MapGet("/events/{id:long}", async (
+            long id,
+            CurrentUserService current,
+            EventaService service,
             CancellationToken ct) =>
         {
-            var (studentId, ownerToken) = ReadIdentity(ctx);
-            var studentLabel = ctx.Request.Headers["X-Student-Label"].FirstOrDefault();
-            var studentTg = ctx.Request.Headers["X-Student-Tg"].FirstOrDefault();
+            var viewer = await current.GetAsync();
+            var item = await service.GetEventAsync(id, viewer, ct);
+            return item is null
+                ? Results.NotFound(new ApiError("Событие не найдено."))
+                : Results.Ok(item);
+        });
 
-            var (ok, created, error) = await store.CreateEventAsync(
-                req,
-                studentId,
-                ownerToken,
-                studentLabel,
-                studentTg,
-                ct);
-
-            if (!ok)
+        api.MapPost("/events", async (
+            CreateEventRequest request,
+            CurrentUserService current,
+            EventaService service,
+            CancellationToken ct) =>
+        {
+            var viewer = await current.GetAsync();
+            if (viewer is null)
             {
-                return Results.BadRequest(new { error });
+                return Results.Unauthorized();
             }
 
-            return Results.Created($"/api/events/{created!.Id}", created);
+            var (ok, created, error) = await service.CreateEventAsync(viewer, request, ct);
+            return ok
+                ? Results.Created($"/api/events/{created!.Id}", created)
+                : Results.BadRequest(new ApiError(error ?? "Не удалось создать событие."));
         });
 
         api.MapPatch("/events/{id:long}", async (
             long id,
-            HttpContext ctx,
-            UpdateEventRequest req,
-            JsonEventaStore store,
+            UpdateEventRequest request,
+            CurrentUserService current,
+            EventaService service,
             CancellationToken ct) =>
         {
-            var (studentId, ownerToken) = ReadIdentity(ctx);
-            var isOrg = IsOrganizerMode(ctx);
-            var (found, forbidden, updated, error) = await store.UpdateEventAsync(
-                id, req, studentId, ownerToken, isOrg, ct);
+            var viewer = await current.GetAsync();
+            if (viewer is null)
+            {
+                return Results.Unauthorized();
+            }
 
+            var (found, forbidden, updated, error) = await service.UpdateEventAsync(id, viewer, request, ct);
             if (!found)
             {
-                return Results.NotFound(new { error });
+                return Results.NotFound(new ApiError(error ?? "Событие не найдено."));
             }
 
             if (forbidden)
             {
-                return Results.Json(new { error }, statusCode: StatusCodes.Status403Forbidden);
+                return Results.Json(new ApiError(error ?? "Нет доступа."), statusCode: StatusCodes.Status403Forbidden);
             }
 
-            if (error is not null)
-            {
-                return Results.BadRequest(new { error });
-            }
-
-            return Results.Ok(updated);
+            return error is null
+                ? Results.Ok(updated)
+                : Results.BadRequest(new ApiError(error));
         });
 
         api.MapDelete("/events/{id:long}", async (
             long id,
-            HttpContext ctx,
-            JsonEventaStore store,
+            CurrentUserService current,
+            EventaService service,
             CancellationToken ct) =>
         {
-            var (_, ownerToken) = ReadIdentity(ctx);
-            var isOrg = IsOrganizerMode(ctx);
-            var (found, forbidden) = await store.DeleteEventAsync(id, ownerToken, isOrg, ct);
+            var viewer = await current.GetAsync();
+            if (viewer is null)
+            {
+                return Results.Unauthorized();
+            }
 
+            var (found, forbidden) = await service.DeleteEventAsync(id, viewer, ct);
             if (!found)
             {
-                return Results.NotFound(new { error = "Событие не найдено." });
+                return Results.NotFound(new ApiError("Событие не найдено."));
             }
 
-            if (forbidden)
-            {
-                return Results.Json(new { error = "Удалить движ может только его создатель." }, statusCode: StatusCodes.Status403Forbidden);
-            }
-
-            return Results.NoContent();
+            return forbidden
+                ? Results.Json(new ApiError("Удалить событие может только его автор или админ."), statusCode: StatusCodes.Status403Forbidden)
+                : Results.NoContent();
         });
 
         api.MapPost("/events/{id:long}/going", async (
             long id,
-            HttpContext ctx,
-            ToggleGoingRequest? req,
-            JsonEventaStore store,
+            CurrentUserService current,
+            EventaService service,
             CancellationToken ct) =>
         {
-            var (studentId, _) = ReadIdentity(ctx);
-            var (found, result) = await store.ToggleGoingAsync(id, studentId, req, ct);
-            return found ? Results.Ok(result) : Results.NotFound(new { error = "Событие не найдено." });
+            var viewer = await current.GetAsync();
+            if (viewer is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var (found, result, error) = await service.ToggleGoingAsync(id, viewer, ct);
+            if (!found)
+            {
+                return Results.NotFound(new ApiError(error ?? "Событие не найдено."));
+            }
+
+            return error is null
+                ? Results.Ok(result)
+                : Results.BadRequest(new ApiError(error));
         });
 
         api.MapGet("/events/{id:long}/participants", async (
             long id,
-            JsonEventaStore store,
+            CurrentUserService current,
+            EventaService service,
             CancellationToken ct) =>
         {
-            var (found, participants) = await store.GetEventParticipantsAsync(id, ct);
-            return found ? Results.Ok(participants) : Results.NotFound(new { error = "Событие не найдено." });
+            var viewer = await current.GetAsync();
+            if (viewer is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var (found, forbidden, participants) = await service.GetParticipantsAsync(id, viewer, ct);
+            if (!found)
+            {
+                return Results.NotFound(new ApiError("Событие не найдено."));
+            }
+
+            return forbidden
+                ? Results.Json(new ApiError("Список участников видит только организатор."), statusCode: StatusCodes.Status403Forbidden)
+                : Results.Ok(participants);
         });
 
         api.MapPost("/events/{id:long}/checkin", async (
             long id,
-            CheckInParticipantRequest req,
-            JsonEventaStore store,
+            CheckInParticipantRequest request,
+            CurrentUserService current,
+            EventaService service,
             CancellationToken ct) =>
         {
-            if (string.IsNullOrWhiteSpace(req.StudentId))
+            var viewer = await current.GetAsync();
+            if (viewer is null)
             {
-                return Results.BadRequest(new { error = "Укажи StudentId участника." });
+                return Results.Unauthorized();
             }
 
-            var (found, updated) = await store.SetParticipantCheckInAsync(id, req.StudentId, req.CheckedIn, ct);
-            return found ? Results.Ok(updated) : Results.NotFound(new { error = "Участник в списке этого события не найден." });
+            var (found, forbidden, participant, error) = await service.SetCheckInAsync(
+                id, request.UserId, request.CheckedIn, viewer, ct);
+
+            if (!found)
+            {
+                return Results.NotFound(new ApiError(error ?? "Событие не найдено."));
+            }
+
+            if (forbidden)
+            {
+                return Results.Json(new ApiError(error ?? "Нет доступа."), statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            return error is null
+                ? Results.Ok(participant)
+                : Results.BadRequest(new ApiError(error));
         });
 
         api.MapGet("/team-requests", async (
-            HttpContext ctx,
-            JsonEventaStore store,
+            CurrentUserService current,
+            EventaService service,
             long? eventId = null,
             string? status = null,
             string? q = null,
             CancellationToken ct = default) =>
         {
-            var (_, ownerToken) = ReadIdentity(ctx);
-            var list = await store.GetTeamRequestsAsync(ownerToken, eventId, status, q, ct);
-            return Results.Ok(list);
+            var viewer = await current.GetAsync();
+            return Results.Ok(await service.GetTeamRequestsAsync(viewer, eventId, status, q, ct));
         });
 
         api.MapPost("/team-requests", async (
-            HttpContext ctx,
-            CreateTeamRequest req,
-            JsonEventaStore store,
+            CreateTeamRequest request,
+            CurrentUserService current,
+            EventaService service,
             CancellationToken ct) =>
         {
-            var (_, ownerToken) = ReadIdentity(ctx);
-            var (ok, created, error) = await store.CreateTeamRequestAsync(req, ownerToken, ct);
+            var viewer = await current.GetAsync();
+            if (viewer is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var (ok, created, error) = await service.CreateTeamRequestAsync(viewer, request, ct);
             return ok
                 ? Results.Created($"/api/team-requests/{created!.Id}", created)
-                : Results.BadRequest(new { error });
+                : Results.BadRequest(new ApiError(error ?? "Не удалось создать анкету."));
         });
 
         api.MapPatch("/team-requests/{id:long}/status", async (
             long id,
-            HttpContext ctx,
-            UpdateTeamStatusRequest req,
-            JsonEventaStore store,
+            UpdateTeamStatusRequest request,
+            CurrentUserService current,
+            EventaService service,
             CancellationToken ct) =>
         {
-            var (_, ownerToken) = ReadIdentity(ctx);
-            var isOrg = IsOrganizerMode(ctx);
-            var (found, forbidden, updated, error) = await store.UpdateTeamRequestStatusAsync(
-                id, req.Status, ownerToken, isOrg, ct);
+            var viewer = await current.GetAsync();
+            if (viewer is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var (found, forbidden, updated, error) = await service.UpdateTeamRequestStatusAsync(
+                id, request.Status, viewer, ct);
 
             if (!found)
             {
-                return Results.NotFound(new { error });
+                return Results.NotFound(new ApiError(error ?? "Анкета не найдена."));
             }
 
             if (forbidden)
             {
-                return Results.Json(new { error }, statusCode: StatusCodes.Status403Forbidden);
+                return Results.Json(new ApiError(error ?? "Нет доступа."), statusCode: StatusCodes.Status403Forbidden);
             }
 
-            if (error is not null)
-            {
-                return Results.BadRequest(new { error });
-            }
-
-            return Results.Ok(updated);
+            return error is null
+                ? Results.Ok(updated)
+                : Results.BadRequest(new ApiError(error));
         });
 
         api.MapDelete("/team-requests/{id:long}", async (
             long id,
-            HttpContext ctx,
-            JsonEventaStore store,
+            CurrentUserService current,
+            EventaService service,
             CancellationToken ct) =>
         {
-            var (_, ownerToken) = ReadIdentity(ctx);
-            var isOrg = IsOrganizerMode(ctx);
-            var (found, forbidden) = await store.DeleteTeamRequestAsync(id, ownerToken, isOrg, ct);
+            var viewer = await current.GetAsync();
+            if (viewer is null)
+            {
+                return Results.Unauthorized();
+            }
 
+            var (found, forbidden) = await service.DeleteTeamRequestAsync(id, viewer, ct);
             if (!found)
             {
-                return Results.NotFound(new { error = "Анкета не найдена." });
+                return Results.NotFound(new ApiError("Анкета не найдена."));
             }
 
-            if (forbidden)
+            return forbidden
+                ? Results.Json(new ApiError("Удалить анкету может только её автор или организатор."), statusCode: StatusCodes.Status403Forbidden)
+                : Results.NoContent();
+        });
+
+        api.MapPost("/analytics/tg-click", async (EventaService service, CancellationToken ct) =>
+        {
+            var department = await service.GetDepartmentAsync(ct);
+            return Results.Ok(await service.GetSummaryAsync(department.Id, ct));
+        });
+
+        api.MapGet("/analytics/summary", async (EventaService service, CancellationToken ct) =>
+        {
+            var department = await service.GetDepartmentAsync(ct);
+            return Results.Ok(await service.GetSummaryAsync(department.Id, ct));
+        });
+
+        api.MapGet("/me/events", async (
+            CurrentUserService current,
+            EventaService service,
+            CancellationToken ct) =>
+        {
+            var viewer = await current.GetAsync();
+            return viewer is null
+                ? Results.Unauthorized()
+                : Results.Ok(await service.GetMyEventsAsync(viewer, ct));
+        });
+
+        api.MapGet("/organizer/events", async (
+            CurrentUserService current,
+            EventaService service,
+            CancellationToken ct) =>
+        {
+            var viewer = await current.GetAsync();
+            if (viewer is null || (!viewer.IsAdmin && !viewer.IsOrganizer))
             {
-                return Results.Json(new { error = "Удалить анкету может только её автор." }, statusCode: StatusCodes.Status403Forbidden);
+                return Results.Json(new ApiError("Раздел доступен организаторам."), statusCode: StatusCodes.Status403Forbidden);
             }
 
-            return Results.NoContent();
+            return Results.Ok(await service.GetEventsAsync(viewer, null, false, null, ct, onlyMine: true));
         });
 
-        api.MapPost("/analytics/tg-click", async (JsonEventaStore store, CancellationToken ct) =>
+        api.MapGet("/organizer/report.csv", async (
+            CurrentUserService current,
+            EventaService service,
+            CancellationToken ct) =>
         {
-            var summary = await store.TrackTgClickAsync(ct);
-            return Results.Ok(summary);
-        });
+            var viewer = await current.GetAsync();
+            if (viewer is null || (!viewer.IsAdmin && !viewer.IsOrganizer))
+            {
+                return Results.Json(new ApiError("Отчёт доступен организаторам."), statusCode: StatusCodes.Status403Forbidden);
+            }
 
-        api.MapGet("/analytics/summary", async (JsonEventaStore store, CancellationToken ct) =>
-        {
-            var summary = await store.GetSummaryAsync(ct);
-            return Results.Ok(summary);
-        });
-
-        api.MapGet("/organizer/report.csv", async (JsonEventaStore store, CancellationToken ct) =>
-        {
-            var csv = await store.BuildOrganizerCsvReportAsync(ct);
+            var csv = await service.BuildCsvAsync(viewer.User.DepartmentId, ct);
             var preamble = Encoding.UTF8.GetPreamble();
-            var payload = Encoding.UTF8.GetBytes(csv);
-            var combined = new byte[preamble.Length + payload.Length];
+            var combined = new byte[preamble.Length + csv.Length];
             Buffer.BlockCopy(preamble, 0, combined, 0, preamble.Length);
-            Buffer.BlockCopy(payload, 0, combined, preamble.Length, payload.Length);
-
+            Buffer.BlockCopy(csv, 0, combined, preamble.Length, csv.Length);
             return Results.File(combined, "text/csv; charset=utf-8", "eventa-campus-report.csv");
         });
-    }
 
-    private static (string StudentId, string OwnerToken) ReadIdentity(HttpContext ctx)
-    {
-        var studentId = ctx.Request.Headers["X-Student-Id"].FirstOrDefault()?.Trim();
-        if (string.IsNullOrWhiteSpace(studentId))
+        api.MapGet("/admin/users", async (
+            CurrentUserService current,
+            EventaService service,
+            CancellationToken ct) =>
         {
-            studentId = "anon-" + ctx.Connection.RemoteIpAddress?.ToString();
-        }
+            var viewer = await current.GetAsync();
+            if (viewer is null || !viewer.IsAdmin)
+            {
+                return Results.Json(new ApiError("Раздел доступен админу кафедры."), statusCode: StatusCodes.Status403Forbidden);
+            }
 
-        var ownerToken = ctx.Request.Headers["X-Owner-Token"].FirstOrDefault()?.Trim();
-        if (string.IsNullOrWhiteSpace(ownerToken))
+            return Results.Ok(await service.GetAdminUsersAsync(viewer.User.DepartmentId, ct));
+        });
+
+        api.MapPatch("/admin/users/{id:guid}/role", async (
+            Guid id,
+            UpdateUserRoleRequest request,
+            CurrentUserService current,
+            UserManager<AppUser> users,
+            EventaDbContext db,
+            CancellationToken ct) =>
         {
-            ownerToken = studentId;
-        }
+            var viewer = await current.GetAsync();
+            if (viewer is null || !viewer.IsAdmin)
+            {
+                return Results.Json(new ApiError("Раздел доступен админу кафедры."), statusCode: StatusCodes.Status403Forbidden);
+            }
 
-        return (studentId, ownerToken);
+            if (!EventaRoles.All.Contains(request.Role))
+            {
+                return Results.BadRequest(new ApiError("Неизвестная роль."));
+            }
+
+            var user = await users.FindByIdAsync(id.ToString());
+            if (user is null || user.DepartmentId != viewer.User.DepartmentId)
+            {
+                return Results.NotFound(new ApiError("Пользователь не найден."));
+            }
+
+            if (id == viewer.Id && request.Role != EventaRoles.DepartmentAdmin)
+            {
+                return Results.BadRequest(new ApiError("Нельзя снять роль админа с себя."));
+            }
+
+            var currentRoles = await users.GetRolesAsync(user);
+            if (currentRoles.Contains(EventaRoles.DepartmentAdmin) && request.Role != EventaRoles.DepartmentAdmin)
+            {
+                var admins = await users.GetUsersInRoleAsync(EventaRoles.DepartmentAdmin);
+                if (admins.Count(x => x.DepartmentId == viewer.User.DepartmentId) <= 1)
+                {
+                    return Results.BadRequest(new ApiError("В кафедре должен остаться хотя бы один админ."));
+                }
+            }
+
+            if (currentRoles.Count > 0)
+            {
+                await users.RemoveFromRolesAsync(user, currentRoles);
+            }
+
+            await users.AddToRoleAsync(user, request.Role);
+            db.AuditLogs.Add(new AuditLog
+            {
+                DepartmentId = viewer.User.DepartmentId,
+                UserId = viewer.Id,
+                Action = "user.role",
+                EntityType = nameof(AppUser),
+                EntityId = user.Id.ToString(),
+                Details = request.Role
+            });
+            await db.SaveChangesAsync(ct);
+
+            return Results.Ok(new { ok = true });
+        });
+
+        api.MapPatch("/admin/users/{id:guid}/status", async (
+            Guid id,
+            UpdateUserStatusRequest request,
+            CurrentUserService current,
+            UserManager<AppUser> users,
+            EventaDbContext db,
+            CancellationToken ct) =>
+        {
+            var viewer = await current.GetAsync();
+            if (viewer is null || !viewer.IsAdmin)
+            {
+                return Results.Json(new ApiError("Раздел доступен админу кафедры."), statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            if (id == viewer.Id)
+            {
+                return Results.BadRequest(new ApiError("Нельзя заблокировать себя."));
+            }
+
+            if (!Enum.TryParse<UserStatus>(request.Status, true, out var status) || status == UserStatus.Pending)
+            {
+                return Results.BadRequest(new ApiError("Неизвестный статус."));
+            }
+
+            var user = await users.FindByIdAsync(id.ToString());
+            if (user is null || user.DepartmentId != viewer.User.DepartmentId)
+            {
+                return Results.NotFound(new ApiError("Пользователь не найден."));
+            }
+
+            user.Status = status;
+            await users.UpdateAsync(user);
+            db.AuditLogs.Add(new AuditLog
+            {
+                DepartmentId = viewer.User.DepartmentId,
+                UserId = viewer.Id,
+                Action = "user.status",
+                EntityType = nameof(AppUser),
+                EntityId = user.Id.ToString(),
+                Details = status.ToString()
+            });
+            await db.SaveChangesAsync(ct);
+
+            return Results.Ok(new { ok = true });
+        });
+
+        api.MapPatch("/admin/events/{id:long}/moderate", async (
+            long id,
+            ModerateEventRequest request,
+            CurrentUserService current,
+            EventaService service,
+            CancellationToken ct) =>
+        {
+            var viewer = await current.GetAsync();
+            if (viewer is null || !viewer.IsAdmin)
+            {
+                return Results.Json(new ApiError("Раздел доступен админу кафедры."), statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            var (found, updated, error) = await service.ModerateEventAsync(id, request.Status, viewer, ct);
+            if (!found)
+            {
+                return Results.NotFound(new ApiError(error ?? "Событие не найдено."));
+            }
+
+            return error is null
+                ? Results.Ok(updated)
+                : Results.BadRequest(new ApiError(error));
+        });
+
+        api.MapGet("/admin/department", async (
+            CurrentUserService current,
+            EventaDbContext db,
+            CancellationToken ct) =>
+        {
+            var viewer = await current.GetAsync();
+            if (viewer is null || !viewer.IsAdmin)
+            {
+                return Results.Json(new ApiError("Раздел доступен админу кафедры."), statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            var department = await db.Departments
+                .AsNoTracking()
+                .Where(x => x.Id == viewer.User.DepartmentId)
+                .Select(x => new AdminDepartmentDto(x.Name, x.University, x.InviteCode))
+                .FirstAsync(ct);
+
+            return Results.Ok(department);
+        });
+
+        api.MapPatch("/admin/department", async (
+            DepartmentSettingsRequest request,
+            CurrentUserService current,
+            EventaService service,
+            CancellationToken ct) =>
+        {
+            var viewer = await current.GetAsync();
+            if (viewer is null || !viewer.IsAdmin)
+            {
+                return Results.Json(new ApiError("Раздел доступен админу кафедры."), statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            return Results.Ok(await service.UpdateDepartmentAsync(request, viewer, ct));
+        });
     }
-
-    private static bool IsOrganizerMode(HttpContext ctx) =>
-        string.Equals(ctx.Request.Headers["X-Organizer-Mode"].FirstOrDefault(), "true", StringComparison.OrdinalIgnoreCase);
 }

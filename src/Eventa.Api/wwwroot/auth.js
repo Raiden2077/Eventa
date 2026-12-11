@@ -46,8 +46,8 @@
     const isRegister = mode === "register";
     els.loginTab.classList.toggle("is-active", !isRegister);
     els.registerTab.classList.toggle("is-active", isRegister);
-    els.loginTab.setAttribute("aria-selected", String(!isRegister));
-    els.registerTab.setAttribute("aria-selected", String(isRegister));
+    els.loginTab.setAttribute("aria-pressed", String(!isRegister));
+    els.registerTab.setAttribute("aria-pressed", String(isRegister));
     els.loginForm.classList.toggle("hidden", isRegister);
     els.registerForm.classList.toggle("hidden", !isRegister);
     els.telegramCompleteForm.classList.add("hidden");

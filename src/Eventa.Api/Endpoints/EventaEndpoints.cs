@@ -391,9 +391,9 @@ public static class EventaEndpoints
                 return Results.NotFound(new ApiError("Пользователь не найден."));
             }
 
-            if (id == viewer.Id && request.Role != EventaRoles.DepartmentAdmin)
+            if (id == viewer.Id)
             {
-                return Results.BadRequest(new ApiError("Нельзя снять роль админа с себя."));
+                return Results.BadRequest(new ApiError("Нельзя менять свою роль."));
             }
 
             var currentRoles = await users.GetRolesAsync(user);

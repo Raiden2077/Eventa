@@ -9,22 +9,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body class="auth-page">
+  <a class="skip-link" href="#authMain">Перейти к форме входа</a>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="Eventa — на главную">
+      <a class="brand" href="/">
         <span class="brand-mark">E!</span>
         <span class="brand-copy">
           <strong>EVENTA</strong>
-          <small>CAMPUS ZINE</small>
+          <small>CAMPUS FEED</small>
         </span>
       </a>
       <a class="btn btn-ghost btn-sm" href="/">← На главную</a>
     </div>
   </header>
 
-  <main class="auth-main">
+  <main class="auth-main" id="authMain">
     <section class="auth-card" aria-labelledby="authTitle">
       <aside class="auth-aside">
         <div>
@@ -40,9 +42,9 @@
       </aside>
 
       <div class="auth-form-wrap">
-        <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
-          <button class="auth-tab is-active" id="loginTab" type="button" role="tab" aria-selected="true">Вход</button>
-          <button class="auth-tab" id="registerTab" type="button" role="tab" aria-selected="false">Регистрация</button>
+        <div class="auth-tabs" role="group" aria-label="Вход или регистрация">
+          <button class="auth-tab is-active" id="loginTab" type="button" aria-pressed="true">Вход</button>
+          <button class="auth-tab" id="registerTab" type="button" aria-pressed="false">Регистрация</button>
         </div>
 
         <div class="auth-error hidden" id="authError" role="alert"></div>
@@ -75,7 +77,7 @@
           <div class="form-grid">
             <label class="field">
               <span>Имя и фамилия</span>
-              <input id="registerName" type="text" autocomplete="name" maxlength="120" required placeholder="Даня Бурдин" />
+              <input id="registerName" type="text" autocomplete="name" maxlength="120" required placeholder="Иван Иванов" />
             </label>
             <label class="field">
               <span>Группа</span>
@@ -121,7 +123,7 @@
           <div class="form-grid">
             <label class="field">
               <span>Имя и фамилия</span>
-              <input id="telegramName" type="text" maxlength="120" required placeholder="Даня Бурдин" />
+              <input id="telegramName" type="text" maxlength="120" required placeholder="Иван Иванов" />
             </label>
             <label class="field">
               <span>Группа</span>
@@ -155,7 +157,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>EVENTA // CAMPUS ZINE</strong>
+        <strong>EVENTA // CAMPUS FEED</strong>
         <p>Одна кафедра. Один движ. Никакой душноты.</p>
       </div>
       <a class="btn btn-ghost btn-sm" href="/">На главную</a>

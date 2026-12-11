@@ -10,8 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body class="page">
+  <a class="skip-link" href="#afisha">Перейти к афише</a>
   <div class="ticker" aria-hidden="true">
     <div class="ticker-track">
       <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились — начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
@@ -21,11 +23,11 @@
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="Eventa — на главную">
+      <a class="brand" href="/">
         <span class="brand-mark">E!</span>
         <span class="brand-copy">
           <strong>EVENTA</strong>
-          <small>CAMPUS ZINE</small>
+          <small>CAMPUS FEED</small>
         </span>
       </a>
 
@@ -33,6 +35,8 @@
         <a href="#afisha" class="nav-link">Афиша</a>
         <a href="#wall" class="nav-link">Стена напарников</a>
         <a href="#how" class="nav-link">Как это работает</a>
+        <a class="nav-link mobile-auth-link" id="mobileLoginLink" href="/login.html">Войти</a>
+        <a class="nav-link mobile-auth-link hidden" id="mobileCabinetLink" href="/cabinet.html">Кабинет</a>
       </nav>
 
       <div class="header-actions">
@@ -141,10 +145,10 @@
           </div>
 
           <div class="wall-controls">
-            <div class="segmented" id="wallTabs" role="tablist" aria-label="Статус анкет">
-              <button class="seg-btn is-active" type="button" data-wall-status="Active" role="tab" aria-selected="true">Ищут тиму</button>
-              <button class="seg-btn" type="button" data-wall-status="Found" role="tab" aria-selected="false">Тима собрана</button>
-              <button class="seg-btn" type="button" data-wall-status="all" role="tab" aria-selected="false">Все стикеры</button>
+            <div class="segmented" id="wallTabs" role="group" aria-label="Статус анкет">
+              <button class="seg-btn is-active" type="button" data-wall-status="Active" aria-pressed="true">Ищут тиму</button>
+              <button class="seg-btn" type="button" data-wall-status="Found" aria-pressed="false">Тима собрана</button>
+              <button class="seg-btn" type="button" data-wall-status="all" aria-pressed="false">Все стикеры</button>
             </div>
             <label class="wall-search">
               <span class="sr-only">Поиск по стене</span>

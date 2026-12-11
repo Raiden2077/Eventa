@@ -36,6 +36,8 @@
     teamTelegram: document.getElementById("teamTelegramInput"),
     loginLink: document.getElementById("loginLink"),
     cabinetLink: document.getElementById("cabinetLink"),
+    mobileLoginLink: document.getElementById("mobileLoginLink"),
+    mobileCabinetLink: document.getElementById("mobileCabinetLink"),
     headerCreateBtn: document.getElementById("headerCreateBtn"),
     heroCreateBtn: document.getElementById("heroCreateBtn"),
     navToggle: document.getElementById("navToggle"),
@@ -45,6 +47,10 @@
 
   function isOrganizer() {
     return Boolean(state.user && (state.user.roles.includes("Organizer") || state.user.roles.includes("DepartmentAdmin")));
+  }
+
+  function prefersReducedMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   function cabinetCreateUrl() {
@@ -64,6 +70,11 @@
       els.cabinetLink.classList.add("hidden");
       els.headerCreateBtn.href = ui.loginUrl("/cabinet.html#organizer");
       els.heroCreateBtn.href = ui.loginUrl("/cabinet.html#organizer");
+    }
+
+    if (els.mobileLoginLink && els.mobileCabinetLink) {
+      els.mobileLoginLink.classList.toggle("hidden", Boolean(state.user));
+      els.mobileCabinetLink.classList.toggle("hidden", !state.user);
     }
   }
 
@@ -118,7 +129,7 @@
           : "";
 
       return `
-        <article class="event-card reveal" data-event-id="${event.id}">
+        <article class="event-card" data-event-id="${event.id}">
           <div class="event-card-top">
             <div class="event-date">${ui.escapeHtml(ui.formatDay(event.startsAt))}<small>${ui.escapeHtml(ui.formatTime(event.startsAt))}</small></div>
             <span class="event-category">${ui.escapeHtml(event.category)}</span>
@@ -141,8 +152,6 @@
         </article>
       `;
     }).join("");
-
-    observeReveals();
   }
 
   function wallMatches(request) {
@@ -167,7 +176,7 @@
         : `<span class="tag">Без Telegram</span>`;
 
       return `
-        <article class="wall-card reveal" data-team-id="${request.id}">
+        <article class="wall-card" data-team-id="${request.id}">
           <div class="wall-card-head">
             <h3 class="wall-role">${ui.escapeHtml(request.roleTag)}</h3>
             <span class="wall-status ${request.status === "Found" ? "found" : ""}">${request.status === "Found" ? "Тима собрана" : "Ищут тиму"}</span>
@@ -181,8 +190,6 @@
         </article>
       `;
     }).join("");
-
-    observeReveals();
   }
 
   function renderTeamModalList(eventId) {
@@ -360,12 +367,29 @@
     }
   }
 
+  function setBackgroundInert(inert) {
+    document.querySelectorAll(".site-header, .site-footer, .ticker, main, .cabinet-header").forEach((element) => {
+      if (inert) {
+        element.setAttribute("inert", "");
+      } else {
+        element.removeAttribute("inert");
+      }
+    });
+  }
+
+  function focusableIn(modal) {
+    return [...modal.querySelectorAll("button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])")]
+      .filter((element) => element.offsetParent !== null);
+  }
+
   function openModal(modal) {
     if (!modal) return;
+    modal._returnFocus = document.activeElement;
     modal.classList.remove("hidden");
     document.body.classList.add("modal-open");
-    const focusable = modal.querySelector("button, a, input, select, textarea");
-    if (focusable) focusable.focus();
+    setBackgroundInert(true);
+    const focusable = focusableIn(modal);
+    if (focusable.length) focusable[0].focus();
   }
 
   function closeModal(modal) {
@@ -373,12 +397,22 @@
     modal.classList.add("hidden");
     if (!document.querySelector(".modal:not(.hidden)")) {
       document.body.classList.remove("modal-open");
+      setBackgroundInert(false);
+      if (modal._returnFocus && typeof modal._returnFocus.focus === "function") {
+        modal._returnFocus.focus();
+      }
     }
   }
 
   function closeAllModals() {
-    document.querySelectorAll(".modal").forEach((modal) => modal.classList.add("hidden"));
+    const open = [...document.querySelectorAll(".modal:not(.hidden)")];
+    open.forEach((modal) => modal.classList.add("hidden"));
     document.body.classList.remove("modal-open");
+    setBackgroundInert(false);
+    const last = open[open.length - 1];
+    if (last && last._returnFocus && typeof last._returnFocus.focus === "function") {
+      last._returnFocus.focus();
+    }
   }
 
   function statusLabel(status) {
@@ -397,25 +431,6 @@
     if (mod10 === 1 && mod100 !== 11) return one;
     if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
     return many;
-  }
-
-  function observeReveals() {
-    const items = document.querySelectorAll(".reveal:not(.is-visible)");
-    if (!("IntersectionObserver" in window)) {
-      items.forEach((item) => item.classList.add("is-visible"));
-      return;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.08 });
-
-    items.forEach((item) => observer.observe(item));
   }
 
   async function loadData() {
@@ -478,7 +493,7 @@
         state.wallStatus = button.dataset.wallStatus;
         els.wallTabs.querySelectorAll(".seg-btn").forEach((item) => {
           item.classList.toggle("is-active", item === button);
-          item.setAttribute("aria-selected", item === button ? "true" : "false");
+          item.setAttribute("aria-pressed", item === button ? "true" : "false");
         });
         renderWall();
       });
@@ -525,7 +540,32 @@
     });
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") closeAllModals();
+      if (event.key === "Escape") {
+        closeAllModals();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const modal = document.querySelector(".modal:not(.hidden)");
+      if (!modal) return;
+      const focusable = focusableIn(modal);
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!modal.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     });
 
     const heroSearch = document.getElementById("heroSearchForm");
@@ -535,7 +575,7 @@
         state.search = document.getElementById("heroSearchInput").value.trim();
         if (els.afishaSearch) els.afishaSearch.value = state.search;
         renderEvents();
-        document.getElementById("afisha").scrollIntoView({ behavior: "smooth" });
+        document.getElementById("afisha").scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
       });
     }
 

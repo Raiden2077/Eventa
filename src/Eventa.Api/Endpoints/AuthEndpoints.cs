@@ -129,7 +129,9 @@ public static class AuthEndpoints
 
             if (!result.Succeeded)
             {
-                return Results.Unauthorized();
+                return Results.Json(
+                    new ApiError("Неверный email или пароль."),
+                    statusCode: StatusCodes.Status401Unauthorized);
             }
 
             return Results.Ok(await service.MapCurrentUserAsync(user, ct));

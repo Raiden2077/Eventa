@@ -9,15 +9,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body class="page cabinet-page">
+  <a class="skip-link" href="#cabinetMain">Перейти к кабинету</a>
   <header class="cabinet-header">
     <div class="container cabinet-header-inner">
-      <a class="brand" href="/" aria-label="Eventa — на главную">
+      <a class="brand" href="/">
         <span class="brand-mark">E!</span>
         <span class="brand-copy">
           <strong>EVENTA</strong>
-          <small>CAMPUS ZINE</small>
+          <small>CAMPUS FEED</small>
         </span>
       </a>
 
@@ -36,7 +38,7 @@
     </div>
   </header>
 
-  <main class="container cabinet-shell">
+  <main class="container cabinet-shell" id="cabinetMain">
     <aside class="cabinet-nav" id="cabinetNav" aria-label="Разделы кабинета">
       <button class="is-active" type="button" data-section="overview">Обзор</button>
       <button type="button" data-section="create">Предложить событие</button>
@@ -59,7 +61,7 @@
         </div>
 
         <div class="stat-cards">
-          <div class="stat-card"><span id="statMyEvents">0</span><small>событий в планах</small></div>
+          <div class="stat-card"><span id="statMyEvents">0</span><small>событий, куда иду</small></div>
           <div class="stat-card"><span id="statMyTeams">0</span><small>моих анкет</small></div>
           <div class="stat-card"><span id="statCheckins">0</span><small>подтверждённых участий</small></div>
           <div class="stat-card"><span id="statRole">—</span><small>роль в кабинете</small></div>

@@ -215,12 +215,17 @@
   }
 
   function renderAdminUsers() {
-    els.adminUsersBody.innerHTML = state.adminUsers.map((user) => `
+    els.adminUsersBody.innerHTML = state.adminUsers.map((user) => {
+      const isSelf = String(user.id) === String(state.user.id);
+      return `
       <tr>
-        <td><strong>${ui.escapeHtml(user.displayName)}</strong><br /><small>${ui.escapeHtml(user.email)}</small></td>
+        <td>
+          <strong>${ui.escapeHtml(user.displayName)}</strong>${isSelf ? ' <span class="tag tag-lime">это ты</span>' : ""}
+          <br /><small>${ui.escapeHtml(user.email)}</small>
+        </td>
         <td>${ui.escapeHtml(user.groupName || "—")}</td>
         <td>
-          <select data-role-select="${user.id}">
+          <select data-role-select="${user.id}" ${isSelf ? "disabled" : ""}>
             ${["Student", "Organizer", "DepartmentAdmin"].map((role) => `
               <option value="${role}" ${user.roles.includes(role) ? "selected" : ""}>${roleLabelFor(role)}</option>
             `).join("")}
@@ -228,12 +233,13 @@
         </td>
         <td><span class="tag ${user.status === "Blocked" ? "tag-hot" : "tag-lime"}">${user.status === "Blocked" ? "Заблокирован" : "Активен"}</span></td>
         <td>
-          <button class="btn ${user.status === "Blocked" ? "btn-lime" : "btn-danger"}" type="button" data-action="user-status" data-id="${user.id}" data-status="${user.status === "Blocked" ? "Active" : "Blocked"}">
+          <button class="btn ${user.status === "Blocked" ? "btn-lime" : "btn-danger"}" type="button" data-action="user-status" data-id="${user.id}" data-status="${user.status === "Blocked" ? "Active" : "Blocked"}" ${isSelf ? "disabled" : ""}>
             ${user.status === "Blocked" ? "Разблокировать" : "Блокировать"}
           </button>
         </td>
       </tr>
-    `).join("");
+    `;
+    }).join("");
   }
 
   function roleLabelFor(role) {
@@ -445,7 +451,12 @@
 
   async function handleRoleChange(event) {
     const select = event.target.closest("[data-role-select]");
-    if (!select) return;
+    if (!select || select.disabled) return;
+    const target = state.adminUsers.find((user) => String(user.id) === select.dataset.roleSelect);
+    if (target && String(target.id) === String(state.user.id)) {
+      ui.toast("Свою роль менять нельзя.", true);
+      return;
+    }
     try {
       await api.patch(`/api/admin/users/${select.dataset.roleSelect}/role`, { role: select.value });
       ui.toast("Роль обновлена.");

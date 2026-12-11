@@ -31,6 +31,10 @@
   --font-display: "Unbounded", "Arial Black", sans-serif;
   --font-body: "Inter", Arial, sans-serif;
   --header-h: 76px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-slow: 240ms;
 }
 
 *,
@@ -106,6 +110,29 @@ p {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 500;
+  padding: 12px 18px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lime);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  transform: translateY(-160%);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
 }
 
 .container {
@@ -217,8 +244,8 @@ textarea:focus-visible {
 }
 
 .btn-sm {
-  min-height: 38px;
-  padding: 8px 13px;
+  min-height: 44px;
+  padding: 9px 14px;
   font-size: 10px;
 }
 
@@ -262,7 +289,7 @@ textarea:focus-visible {
 
 .btn-danger {
   background: var(--danger);
-  color: var(--paper);
+  color: var(--ink);
 }
 
 .btn[disabled],
@@ -274,8 +301,8 @@ textarea:focus-visible {
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border: 3px solid var(--ink);
   border-radius: 50%;
   background: var(--paper);
@@ -394,6 +421,10 @@ textarea:focus-visible {
   margin-left: auto;
 }
 
+.mobile-auth-link {
+  display: none;
+}
+
 .nav-link {
   padding: 8px 10px;
   border-radius: var(--radius-sm);
@@ -490,7 +521,8 @@ textarea:focus-visible {
 .searchbar input::placeholder,
 .toolbar-search input::placeholder,
 .wall-search input::placeholder {
-  color: #8a857a;
+  color: var(--muted);
+  opacity: 1;
 }
 
 .hero-actions {
@@ -752,6 +784,10 @@ textarea:focus-visible {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 8px 13px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
@@ -762,7 +798,7 @@ textarea:focus-visible {
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  transition: transform 140ms ease, background 140ms ease;
+  transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out);
 }
 
 .chip:hover {
@@ -823,7 +859,10 @@ textarea:focus-visible {
   border-radius: var(--radius-lg);
   background: var(--paper-2);
   box-shadow: var(--shadow);
-  transition: transform 200ms ease, box-shadow 200ms ease;
+  animation: fadeIn var(--duration-slow) var(--ease-out) both;
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
 }
 
 .event-card:hover {
@@ -970,7 +1009,7 @@ textarea:focus-visible {
 }
 
 .event-actions .btn {
-  min-height: 36px;
+  min-height: 44px;
   padding: 7px 10px;
   font-size: 9px;
 }
@@ -993,7 +1032,7 @@ textarea:focus-visible {
 
 .event-status.rejected {
   background: var(--danger);
-  color: var(--paper);
+  color: var(--ink);
 }
 
 .event-status.draft,
@@ -1071,6 +1110,10 @@ textarea:focus-visible {
 }
 
 .seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 7px 11px;
   border: 2px solid transparent;
   border-radius: var(--radius-pill);
@@ -1121,7 +1164,8 @@ textarea:focus-visible {
   color: var(--ink);
   box-shadow: 5px 5px 0 var(--electric);
   transform: rotate(-0.4deg);
-  transition: transform 180ms ease;
+  animation: fadeIn var(--duration-slow) var(--ease-out) both;
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .wall-card:nth-child(2n) {
@@ -1571,7 +1615,7 @@ textarea:focus-visible {
   opacity: 0;
   transform: translateY(12px);
   pointer-events: none;
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
 }
 
 .toast.is-visible {
@@ -1581,7 +1625,7 @@ textarea:focus-visible {
 
 .toast.is-error {
   background: var(--danger);
-  color: var(--paper);
+  color: var(--ink);
 }
 
 .auth-page {
@@ -1952,6 +1996,12 @@ textarea:focus-visible {
   color: var(--electric);
 }
 
+#statRole {
+  font-size: clamp(18px, 1.8vw, 26px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
 .stat-card small {
   display: block;
   margin-top: 5px;
@@ -2001,8 +2051,8 @@ textarea:focus-visible {
 }
 
 .list-item-actions .btn {
-  min-height: 30px;
-  padding: 5px 8px;
+  min-height: 44px;
+  padding: 7px 10px;
   border-width: 2px;
   font-size: 8px;
   box-shadow: 2px 2px 0 var(--ink);
@@ -2075,8 +2125,8 @@ textarea:focus-visible {
 }
 
 .participant-row .btn {
-  min-height: 30px;
-  padding: 5px 8px;
+  min-height: 44px;
+  padding: 7px 10px;
   border-width: 2px;
   font-size: 8px;
   box-shadow: 2px 2px 0 var(--ink);
@@ -2109,17 +2159,6 @@ textarea:focus-visible {
   margin-top: 3px;
   font-size: 13px;
   font-weight: 800;
-}
-
-.reveal {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 500ms ease, transform 500ms ease;
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 @keyframes fadeIn {
@@ -2162,11 +2201,18 @@ textarea:focus-visible {
     position: static;
     flex-direction: row;
     overflow-x: auto;
-    padding: 6px;
+    padding: 6px 20px 6px 6px;
+    scrollbar-width: thin;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 16px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 16px), transparent 100%);
   }
 
   .cabinet-nav button {
+    min-height: 44px;
     white-space: nowrap;
+    scroll-snap-align: start;
   }
 
   .stat-cards {
@@ -2208,6 +2254,10 @@ textarea:focus-visible {
     padding: 10px;
   }
 
+  .site-nav .mobile-auth-link {
+    display: flex;
+  }
+
   .nav-toggle {
     display: block;
   }
@@ -2221,6 +2271,10 @@ textarea:focus-visible {
   }
 
   .header-actions .btn.btn-lime {
+    display: inline-flex;
+  }
+
+  .cabinet-header .header-actions .btn {
     display: inline-flex;
   }
 
@@ -2314,6 +2368,17 @@ textarea:focus-visible {
   }
 }
 
+@media (hover: none) {
+  .btn:hover,
+  .chip:hover,
+  .event-card:hover,
+  .wall-card:hover,
+  .brand-mark:hover,
+  .icon-btn:hover {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -2327,8 +2392,4 @@ textarea:focus-visible {
     transition-duration: 0.001ms !important;
   }
 
-  .reveal {
-    opacity: 1;
-    transform: none;
-  }
 }

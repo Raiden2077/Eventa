@@ -7,7 +7,9 @@
     myEvents: [],
     myTeams: [],
     organizerEvents: [],
+    organizerPage: { page: 1, pageSize: 20, total: 0 },
     adminUsers: [],
+    adminUsersPage: { page: 1, pageSize: 20, total: 0 },
     adminDepartment: null,
     participants: [],
     selectedEventId: null
@@ -30,10 +32,12 @@
     myEventsList: document.getElementById("myEventsList"),
     myTeamsList: document.getElementById("myTeamsList"),
     organizerEventsList: document.getElementById("organizerEventsList"),
+    organizerEventsPager: document.getElementById("organizerEventsPager"),
     organizerEventSelect: document.getElementById("organizerEventSelect"),
     organizerParticipantsList: document.getElementById("organizerParticipantsList"),
     organizerCheckinBadge: document.getElementById("organizerCheckinBadge"),
     adminUsersBody: document.getElementById("adminUsersBody"),
+    adminUsersPager: document.getElementById("adminUsersPager"),
     adminPendingList: document.getElementById("adminPendingList"),
     departmentForm: document.getElementById("departmentForm"),
     departmentName: document.getElementById("departmentName"),
@@ -56,32 +60,57 @@
   }
 
   function roleLabel() {
-    if (!state.user) return "—";
+    if (!state.user) return "нет";
     if (isAdmin()) return "Админ";
     if (state.user.roles.includes("Organizer")) return "Организатор";
     return "Студент";
   }
 
-  function showSection(name) {
+  function showSection(name, options) {
+    const settings = options || {};
+    const requested = name;
     const allowed = ["overview", "create", "my-events", "my-teams", "profile"];
-    if (name === "organizer" && !isOrganizer()) name = "overview";
-    if (name === "admin" && !isAdmin()) name = "overview";
-    if (!allowed.includes(name) && name !== "organizer" && name !== "admin") name = "overview";
+    const roleRestricted = (requested === "organizer" && !isOrganizer()) || (requested === "admin" && !isAdmin());
+    const unknown = !allowed.includes(requested) && requested !== "organizer" && requested !== "admin";
+    const fallback = roleRestricted || unknown;
+
+    if (fallback) {
+      name = "overview";
+      ui.toast(
+        roleRestricted ? "Этот раздел недоступен для твоей роли." : "Такого раздела нет, открыли обзор.",
+        true
+      );
+    }
 
     document.querySelectorAll(".cabinet-section").forEach((section) => {
       section.classList.toggle("is-active", section.id === `section-${name}`);
     });
 
     els.nav.querySelectorAll("[data-section]").forEach((button) => {
-      button.classList.toggle("is-active", button.dataset.section === name);
+      const active = button.dataset.section === name;
+      button.classList.toggle("is-active", active);
+      if (active) {
+        button.setAttribute("aria-current", "page");
+      } else {
+        button.removeAttribute("aria-current");
+      }
     });
 
     if (window.location.hash !== `#${name}`) {
-      history.replaceState(null, "", `#${name}`);
+      const state = { section: name };
+      if (!fallback && settings.history !== false) {
+        history.pushState(state, "", `#${name}`);
+      } else {
+        history.replaceState(state, "", `#${name}`);
+      }
     }
 
-    if (name === "organizer" && state.organizerEvents.length === 0) {
-      loadOrganizer().catch((error) => ui.toast(error.message, true));
+    if (name === "create") {
+      setCreateMin();
+    }
+
+    if (name === "organizer" && state.organizerEvents.length === 0 && state.organizerPage.total === 0) {
+      loadOrganizerPage(1, false).catch((error) => ui.toast(error.message, true));
     }
   }
 
@@ -114,7 +143,7 @@
         <div class="list-item">
           <div>
             <strong>${ui.escapeHtml(event.title)}</strong>
-            <small>${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${ui.escapeHtml(event.location)}</small>
+            <small>${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))} · ${ui.escapeHtml(event.location)}</small>
           </div>
           <span class="tag ${event.isGoing ? "tag-lime" : ""}">${event.isGoing ? "ты в деле" : event.category}</span>
         </div>
@@ -135,11 +164,11 @@
         <div class="list-item">
           <div>
             <strong>${ui.escapeHtml(event.title)}</strong>
-            <small>${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${ui.escapeHtml(event.location)} · ${event.goingCount} идут</small>
+            <small>${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))} · ${ui.escapeHtml(event.location)} · ${event.goingCount} идут</small>
           </div>
           <div class="list-item-actions">
             <a class="btn btn-ghost" href="/#afisha">Открыть</a>
-            <button class="btn btn-danger" type="button" data-action="cancel-going" data-id="${event.id}">Отменить</button>
+            <button class="btn btn-danger" type="button" data-action="cancel-going" data-id="${event.id}" aria-label="Отменить участие в событии «${ui.escapeHtml(event.title)}»">Отменить</button>
           </div>
         </div>
       `).join("")
@@ -156,7 +185,7 @@
           if (request.status === "Found") {
             actions.push(`<button class="btn btn-ghost" type="button" data-action="team-active" data-id="${request.id}">Вернуть в поиск</button>`);
           }
-          actions.push(`<button class="btn btn-danger" type="button" data-action="team-delete" data-id="${request.id}">Удалить</button>`);
+          actions.push(`<button class="btn btn-danger" type="button" data-action="team-delete" data-id="${request.id}" aria-label="Удалить анкету «${ui.escapeHtml(request.roleTag)}»">Удалить</button>`);
 
           return `
             <div class="list-item">
@@ -168,7 +197,7 @@
             </div>
           `;
         }).join("")
-      : `<p class="field-hint">У тебя пока нет анкет на стене. Повесь стикер — тебя найдут.</p>`;
+      : `<p class="field-hint">У тебя пока нет анкет на стене. Повесь стикер: тебя найдут.</p>`;
   }
 
   function renderOrganizerEvents() {
@@ -177,18 +206,18 @@
         <div class="list-item">
           <div>
             <strong>${ui.escapeHtml(event.title)}</strong>
-            <small>${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${event.goingCount} идут · ${event.checkedInCount} пришли</small>
+            <small>${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))} · ${event.goingCount} идут · ${event.checkedInCount} пришли</small>
           </div>
           <div class="list-item-actions">
-            <button class="btn btn-electric" type="button" data-action="participants" data-id="${event.id}">Участники</button>
-            <button class="btn btn-danger" type="button" data-action="event-delete" data-id="${event.id}">Удалить</button>
+            <button class="btn btn-electric" type="button" data-action="participants" data-id="${event.id}" aria-label="Участники события «${ui.escapeHtml(event.title)}»">Участники</button>
+            <button class="btn btn-danger" type="button" data-action="event-delete" data-id="${event.id}" aria-label="Удалить событие «${ui.escapeHtml(event.title)}»">Удалить</button>
           </div>
         </div>
       `).join("")
-      : `<p class="field-hint">У тебя пока нет своих событий. Создай первое — это займёт минуту.</p>`;
+      : `<p class="field-hint">У тебя пока нет своих событий. Создай первое: это займёт минуту.</p>`;
 
     const options = state.organizerEvents
-      .map((event) => `<option value="${event.id}">${ui.escapeHtml(event.title)} · ${ui.escapeHtml(ui.formatDate(event.startsAt))}</option>`)
+      .map((event) => `<option value="${event.id}">${ui.escapeHtml(event.title)} · ${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))}</option>`)
       .join("");
     els.organizerEventSelect.innerHTML = options || `<option value="">Нет событий</option>`;
     if (state.selectedEventId && state.organizerEvents.some((event) => event.id === state.selectedEventId)) {
@@ -207,7 +236,7 @@
             <small>${ui.escapeHtml(participant.groupName || "Без группы")}${participant.telegramUsername ? ` · @${ui.escapeHtml(participant.telegramUsername.replace(/^@/, ""))}` : ""}</small>
           </div>
           <button class="btn ${participant.status === "CheckedIn" ? "btn-lime" : "btn-ghost"}" type="button" data-action="checkin" data-user-id="${participant.userId}" data-checked="${participant.status === "CheckedIn" ? "false" : "true"}">
-            ${participant.status === "CheckedIn" ? "Пришёл ✓" : "Отметить"}
+            ${participant.status === "CheckedIn" ? `Пришёл ${ui.icon("check")}` : "Отметить"}
           </button>
         </div>
       `).join("")
@@ -217,24 +246,31 @@
   function renderAdminUsers() {
     els.adminUsersBody.innerHTML = state.adminUsers.map((user) => {
       const isSelf = String(user.id) === String(state.user.id);
+      const previousRole = user.roles.includes("DepartmentAdmin")
+        ? "DepartmentAdmin"
+        : user.roles.includes("Organizer")
+          ? "Organizer"
+          : "Student";
+      const isBlocked = user.status === "Blocked";
+      const statusAction = isBlocked ? "Разблокировать" : "Заблокировать";
       return `
       <tr>
-        <td>
+        <td data-label="Студент">
           <strong>${ui.escapeHtml(user.displayName)}</strong>${isSelf ? ' <span class="tag tag-lime">это ты</span>' : ""}
           <br /><small>${ui.escapeHtml(user.email)}</small>
         </td>
-        <td>${ui.escapeHtml(user.groupName || "—")}</td>
-        <td>
-          <select data-role-select="${user.id}" ${isSelf ? "disabled" : ""}>
+        <td data-label="Группа">${ui.escapeHtml(user.groupName || "нет")}</td>
+        <td data-label="Роль">
+          <select data-role-select="${user.id}" data-previous-role="${previousRole}" aria-label="Роль пользователя ${ui.escapeHtml(user.displayName)}" ${isSelf ? "disabled" : ""}>
             ${["Student", "Organizer", "DepartmentAdmin"].map((role) => `
               <option value="${role}" ${user.roles.includes(role) ? "selected" : ""}>${roleLabelFor(role)}</option>
             `).join("")}
           </select>
         </td>
-        <td><span class="tag ${user.status === "Blocked" ? "tag-hot" : "tag-lime"}">${user.status === "Blocked" ? "Заблокирован" : "Активен"}</span></td>
-        <td>
-          <button class="btn ${user.status === "Blocked" ? "btn-lime" : "btn-danger"}" type="button" data-action="user-status" data-id="${user.id}" data-status="${user.status === "Blocked" ? "Active" : "Blocked"}" ${isSelf ? "disabled" : ""}>
-            ${user.status === "Blocked" ? "Разблокировать" : "Блокировать"}
+        <td data-label="Статус"><span class="tag ${isBlocked ? "tag-hot" : "tag-lime"}">${isBlocked ? "Заблокирован" : "Активен"}</span></td>
+        <td data-label="Действия">
+          <button class="btn ${isBlocked ? "btn-lime" : "btn-danger"}" type="button" data-action="user-status" data-id="${user.id}" data-status="${isBlocked ? "Active" : "Blocked"}" aria-label="${statusAction} пользователя ${ui.escapeHtml(user.displayName)}" ${isSelf ? "disabled" : ""}>
+            ${statusAction}
           </button>
         </td>
       </tr>
@@ -246,6 +282,37 @@
     return { Student: "Студент", Organizer: "Организатор", DepartmentAdmin: "Админ" }[role] || role;
   }
 
+  function normalizePage(data, pageSize) {
+    if (Array.isArray(data)) {
+      return { items: data, total: data.length, page: 1, pageSize: pageSize || Math.max(data.length, 1) };
+    }
+    return {
+      items: Array.isArray(data.items) ? data.items : [],
+      total: Number(data.total) || 0,
+      page: Number(data.page) || 1,
+      pageSize: Number(data.pageSize) || pageSize || 20
+    };
+  }
+
+  function renderPager(pager, meta) {
+    if (!pager) return;
+    const pages = Math.max(1, Math.ceil(meta.total / meta.pageSize));
+    pager.hidden = pages <= 1;
+    const status = pager.querySelector(".pager-status");
+    if (status) status.textContent = `${meta.page} из ${pages}`;
+    const previous = pager.querySelector('[data-page="prev"]');
+    const next = pager.querySelector('[data-page="next"]');
+    if (previous) previous.disabled = meta.page <= 1;
+    if (next) next.disabled = meta.page >= pages;
+  }
+
+  function focusPager(pager) {
+    requestAnimationFrame(() => {
+      const button = pager && pager.querySelector("button:not([disabled])");
+      if (button) button.focus({ preventScroll: true });
+    });
+  }
+
   function renderPendingEvents() {
     const pending = state.data.events.filter((event) => event.status === "Pending");
     els.adminPendingList.innerHTML = pending.length
@@ -253,11 +320,11 @@
         <div class="list-item">
           <div>
             <strong>${ui.escapeHtml(event.title)}</strong>
-            <small>${ui.escapeHtml(event.organizer)} · ${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${ui.escapeHtml(event.location)}</small>
+            <small>${ui.escapeHtml(event.organizer)} · ${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))} · ${ui.escapeHtml(event.location)}</small>
           </div>
           <div class="list-item-actions">
-            <button class="btn btn-lime" type="button" data-action="moderate" data-id="${event.id}" data-status="Published">Опубликовать</button>
-            <button class="btn btn-danger" type="button" data-action="moderate" data-id="${event.id}" data-status="Rejected">Отклонить</button>
+            <button class="btn btn-lime" type="button" data-action="moderate" data-id="${event.id}" data-status="Published" aria-label="Опубликовать событие «${ui.escapeHtml(event.title)}»">Опубликовать</button>
+            <button class="btn btn-danger" type="button" data-action="moderate" data-id="${event.id}" data-status="Rejected" aria-label="Отклонить событие «${ui.escapeHtml(event.title)}»">Отклонить</button>
           </div>
         </div>
       `).join("")
@@ -276,8 +343,8 @@
     const fields = [
       ["Имя", state.user.displayName],
       ["Email", state.user.email],
-      ["Группа", state.user.groupName || "—"],
-      ["Курс", state.user.course ? `${state.user.course} курс` : "—"],
+      ["Группа", state.user.groupName || "нет"],
+      ["Курс", state.user.course ? `${state.user.course} курс` : "нет"],
       ["Роль", roleLabel()],
       ["Telegram", state.user.telegramUsername ? `@${state.user.telegramUsername.replace(/^@/, "")}` : "не привязан"]
     ];
@@ -308,34 +375,65 @@
     state.data = await api.get("/api/bootstrap");
     state.user = state.data.currentUser;
     if (!state.user) {
-      window.location.href = ui.loginUrl("/cabinet.html");
+      window.location.href = ui.loginUrl(`/cabinet.html${window.location.hash || ""}`);
       return;
     }
 
     state.myEvents = await api.get("/api/me/events");
     state.myTeams = (state.data.teamRequests || []).filter((request) => request.isMine);
-    state.organizerEvents = isOrganizer() ? await api.get("/api/organizer/events") : [];
-    state.adminUsers = isAdmin() ? await api.get("/api/admin/users") : [];
-    state.adminDepartment = isAdmin() ? await api.get("/api/admin/department") : null;
-    state.selectedEventId = state.organizerEvents[0] ? state.organizerEvents[0].id : null;
 
-    renderAll();
-    if (isOrganizer() && state.selectedEventId) {
-      await loadParticipants(state.selectedEventId);
+    if (isOrganizer()) {
+      await loadOrganizerPage(1, false);
+    } else {
+      state.organizerEvents = [];
+      state.organizerPage = { page: 1, pageSize: 20, total: 0 };
     }
+
+    if (isAdmin()) {
+      await loadAdminUsersPage(1, false);
+    } else {
+      state.adminUsers = [];
+      state.adminUsersPage = { page: 1, pageSize: 20, total: 0 };
+    }
+
+    state.adminDepartment = isAdmin() ? await api.get("/api/admin/department") : null;
+    renderAll();
     initTelegramLink();
   }
 
-  async function loadOrganizer() {
+  async function loadOrganizerPage(page, moveFocus) {
     if (!isOrganizer()) return;
-    state.organizerEvents = await api.get("/api/organizer/events");
-    renderOrganizerEvents();
-    if (!state.selectedEventId && state.organizerEvents[0]) {
-      state.selectedEventId = state.organizerEvents[0].id;
+    const meta = normalizePage(
+      await api.get(`/api/organizer/events?page=${page}&pageSize=${state.organizerPage.pageSize}`),
+      state.organizerPage.pageSize
+    );
+    state.organizerPage = meta;
+    state.organizerEvents = meta.items;
+    if (!state.organizerEvents.some((event) => event.id === state.selectedEventId)) {
+      state.selectedEventId = state.organizerEvents[0] ? state.organizerEvents[0].id : null;
     }
+    renderOrganizerEvents();
+    renderPager(els.organizerEventsPager, meta);
     if (state.selectedEventId) {
       await loadParticipants(state.selectedEventId);
+    } else {
+      state.participants = [];
+      renderParticipants();
     }
+    if (moveFocus) focusPager(els.organizerEventsPager);
+  }
+
+  async function loadAdminUsersPage(page, moveFocus) {
+    if (!isAdmin()) return;
+    const meta = normalizePage(
+      await api.get(`/api/admin/users?page=${page}&pageSize=${state.adminUsersPage.pageSize}`),
+      state.adminUsersPage.pageSize
+    );
+    state.adminUsersPage = meta;
+    state.adminUsers = meta.items;
+    renderAdminUsers();
+    renderPager(els.adminUsersPager, meta);
+    if (moveFocus) focusPager(els.adminUsersPager);
   }
 
   async function loadParticipants(eventId) {
@@ -349,16 +447,113 @@
     renderParticipants();
   }
 
-  async function submitCreateEvent(event) {
-    event.preventDefault();
-    const startsAt = document.getElementById("createStartsAt").value;
-    if (!startsAt) {
-      ui.toast("Укажи дату и время.", true);
-      return;
+  function setFieldError(field, message) {
+    if (!field) return;
+    const wrapper = field.closest(".field");
+    if (!wrapper) return;
+    const errorId = `${field.id}-error`;
+    let error = document.getElementById(errorId);
+    if (!error) {
+      error = document.createElement("span");
+      error.id = errorId;
+      error.className = "field-error";
+      wrapper.appendChild(error);
+    }
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", errorId);
+    error.textContent = message;
+  }
+
+  function clearFieldError(field) {
+    if (!field || !field.id) return;
+    const error = document.getElementById(`${field.id}-error`);
+    if (error) error.remove();
+    field.removeAttribute("aria-invalid");
+    if (field.getAttribute("aria-describedby") === `${field.id}-error`) {
+      field.removeAttribute("aria-describedby");
+    }
+  }
+
+  function setCreateMin() {
+    const input = document.getElementById("createStartsAt");
+    if (!input) return;
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    input.min = now.toISOString().slice(0, 16);
+  }
+
+  function validateCreateForm() {
+    const fields = {
+      title: document.getElementById("createTitle"),
+      category: els.createCategory,
+      startsAt: document.getElementById("createStartsAt"),
+      capacity: document.getElementById("createCapacity"),
+      location: document.getElementById("createLocation")
+    };
+    Object.values(fields).forEach(clearFieldError);
+
+    const firstInvalid = [];
+    if (fields.title.value.trim().length < 3) {
+      setFieldError(fields.title, "Название должно быть не короче 3 символов.");
+      firstInvalid.push(fields.title);
+    }
+    if (!fields.category.value) {
+      setFieldError(fields.category, "Выбери категорию события.");
+      firstInvalid.push(fields.category);
+    }
+    if (!fields.startsAt.value) {
+      setFieldError(fields.startsAt, "Укажи дату и время.");
+      firstInvalid.push(fields.startsAt);
+    } else if (new Date(fields.startsAt.value).getTime() <= Date.now()) {
+      setFieldError(fields.startsAt, "Дата события уже прошла.");
+      firstInvalid.push(fields.startsAt);
+    }
+    if (fields.location.value.trim().length < 2) {
+      setFieldError(fields.location, "Укажи место проведения.");
+      firstInvalid.push(fields.location);
+    }
+    if (fields.capacity.value) {
+      const capacity = Number(fields.capacity.value);
+      if (!Number.isInteger(capacity) || capacity <= 0 || capacity > 5000) {
+        setFieldError(fields.capacity, "Количество мест должно быть от 1 до 5000.");
+        firstInvalid.push(fields.capacity);
+      }
     }
 
+    if (firstInvalid.length) {
+      firstInvalid[0].focus();
+      return false;
+    }
+    return true;
+  }
+
+  function mapCreateServerError(message) {
+    const fieldMap = [
+      ["назван", "createTitle"],
+      ["категор", "createCategory"],
+      ["дат", "createStartsAt"],
+      ["место", "createLocation"],
+      ["количеств", "createCapacity"]
+    ];
+    const match = fieldMap.find(([needle]) => message.toLowerCase().includes(needle));
+    if (match) {
+      const field = document.getElementById(match[1]);
+      setFieldError(field, message);
+      field.focus();
+      return;
+    }
+    ui.toast(message, true);
+  }
+
+  async function submitCreateEvent(event) {
+    event.preventDefault();
+    if (!validateCreateForm()) return;
+
+    const startsAt = document.getElementById("createStartsAt").value;
     const button = els.createForm.querySelector("button[type=submit]");
+    const originalLabel = button.textContent;
     button.disabled = true;
+    button.textContent = "Отправляем…";
     try {
       await api.post("/api/events", {
         title: document.getElementById("createTitle").value.trim(),
@@ -376,12 +571,14 @@
 
       ui.toast(isOrganizer() ? "Событие опубликовано." : "Событие отправлено на модерацию.");
       els.createForm.reset();
+      setCreateMin();
       await loadAll();
       showSection(isOrganizer() ? "organizer" : "my-events");
     } catch (error) {
-      ui.toast(error.message, true);
+      mapCreateServerError(error.message);
     } finally {
       button.disabled = false;
+      button.textContent = originalLabel;
     }
   }
 
@@ -407,6 +604,9 @@
       }
 
       if (action === "team-delete") {
+        const request = state.myTeams.find((item) => item.id === id);
+        const label = request ? request.roleTag : "без названия";
+        if (!window.confirm(`Удалить анкету «${label}»? Она исчезнет со стены напарников.`)) return;
         await api.delete(`/api/team-requests/${id}`);
         ui.toast("Анкета удалена.");
         await loadAll();
@@ -420,6 +620,9 @@
       }
 
       if (action === "event-delete") {
+        const event = state.organizerEvents.find((item) => item.id === id);
+        const label = event ? event.title : "без названия";
+        if (!window.confirm(`Удалить событие «${label}»? Это действие нельзя отменить.`)) return;
         await api.delete(`/api/events/${id}`);
         ui.toast("Событие удалено.");
         await loadAll();
@@ -434,13 +637,25 @@
       }
 
       if (action === "moderate") {
+        if (button.dataset.status === "Rejected") {
+          const event = (state.data.events || []).find((item) => item.id === id);
+          const label = event ? event.title : "без названия";
+          if (!window.confirm(`Отклонить событие «${label}»? Организатор увидит отказ.`)) return;
+        }
         await api.patch(`/api/admin/events/${id}/moderate`, { status: button.dataset.status });
         ui.toast(button.dataset.status === "Published" ? "Событие опубликовано." : "Событие отклонено.");
         await loadAll();
       }
 
       if (action === "user-status") {
-        await api.patch(`/api/admin/users/${id}/status`, { status: button.dataset.status });
+        const userId = button.dataset.id;
+        const user = state.adminUsers.find((item) => String(item.id) === String(userId));
+        const label = user ? user.displayName : "без имени";
+        const blocking = button.dataset.status === "Blocked";
+        if (!window.confirm(blocking
+          ? `Заблокировать пользователя «${label}»? Он не сможет войти и записываться на события.`
+          : `Разблокировать пользователя «${label}»? Он снова сможет войти.`)) return;
+        await api.patch(`/api/admin/users/${encodeURIComponent(userId)}/status`, { status: button.dataset.status });
         ui.toast("Статус пользователя обновлён.");
         await loadAll();
       }
@@ -453,15 +668,25 @@
     const select = event.target.closest("[data-role-select]");
     if (!select || select.disabled) return;
     const target = state.adminUsers.find((user) => String(user.id) === select.dataset.roleSelect);
+    const previousRole = select.dataset.previousRole || "Student";
+    if (select.value === previousRole) return;
     if (target && String(target.id) === String(state.user.id)) {
+      select.value = previousRole;
       ui.toast("Свою роль менять нельзя.", true);
+      return;
+    }
+    const label = target ? target.displayName : "пользователя";
+    if (!window.confirm(`Сменить роль пользователя «${label}» на «${roleLabelFor(select.value)}»?`)) {
+      select.value = previousRole;
       return;
     }
     try {
       await api.patch(`/api/admin/users/${select.dataset.roleSelect}/role`, { role: select.value });
+      select.dataset.previousRole = select.value;
       ui.toast("Роль обновлена.");
       await loadAll();
     } catch (error) {
+      select.value = previousRole;
       ui.toast(error.message, true);
     }
   }
@@ -571,8 +796,24 @@
     });
 
     els.createForm.addEventListener("submit", submitCreateEvent);
+    els.createForm.addEventListener("input", (event) => clearFieldError(event.target));
+    els.createForm.addEventListener("change", (event) => clearFieldError(event.target));
     els.organizerEventSelect.addEventListener("change", () => {
       loadParticipants(els.organizerEventSelect.value).catch((error) => ui.toast(error.message, true));
+    });
+
+    els.organizerEventsPager.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-page]");
+      if (!button) return;
+      const page = state.organizerPage.page + (button.dataset.page === "next" ? 1 : -1);
+      loadOrganizerPage(page, true).catch((error) => ui.toast(error.message, true));
+    });
+
+    els.adminUsersPager.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-page]");
+      if (!button) return;
+      const page = state.adminUsersPage.page + (button.dataset.page === "next" ? 1 : -1);
+      loadAdminUsersPage(page, true).catch((error) => ui.toast(error.message, true));
     });
 
     els.myEventsList.addEventListener("click", handleListAction);
@@ -587,8 +828,8 @@
     els.logoutBtn.addEventListener("click", logout);
     els.logoutBtnBottom.addEventListener("click", logout);
 
-    window.addEventListener("hashchange", () => {
-      showSection(window.location.hash.replace("#", "") || "overview");
+    window.addEventListener("popstate", () => {
+      showSection(window.location.hash.replace("#", "") || "overview", { history: false });
     });
   }
 
@@ -596,10 +837,10 @@
     bindEvents();
     try {
       await loadAll();
-      showSection(window.location.hash.replace("#", "") || "overview");
+      showSection(window.location.hash.replace("#", "") || "overview", { history: false });
     } catch (error) {
       if (error.status === 401) {
-        window.location.href = ui.loginUrl("/cabinet.html");
+        window.location.href = ui.loginUrl(`/cabinet.html${window.location.hash || ""}`);
         return;
       }
       ui.toast(error.message, true);

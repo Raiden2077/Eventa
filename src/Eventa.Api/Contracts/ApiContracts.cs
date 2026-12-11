@@ -174,4 +174,10 @@ public sealed record AdminUserDto(
     int EventsCount,
     DateTimeOffset CreatedAt);
 
+public sealed record PagedResult<T>(
+    IReadOnlyList<T> Items,
+    int Total,
+    int Page,
+    int PageSize);
+
 public sealed record ApiError(string Error, string? Code = null);

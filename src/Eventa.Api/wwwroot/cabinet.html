@@ -2,16 +2,24 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F5F3EB" />
-  <title>Кабинет — Eventa</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <meta name="color-scheme" content="light" />
+  <meta name="description" content="Кабинет Eventa: события, команды, участники и управление кафедрой." />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Кабинет Eventa</title>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preload" href="/fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body class="page cabinet-page">
+  <noscript>
+    <div class="noscript">Для работы Eventa нужен JavaScript. Включи его или открой сайт в современном браузере.</div>
+  </noscript>
   <a class="skip-link" href="#cabinetMain">Перейти к кабинету</a>
   <header class="cabinet-header">
     <div class="container cabinet-header-inner">
@@ -64,7 +72,7 @@
           <div class="stat-card"><span id="statMyEvents">0</span><small>событий, куда иду</small></div>
           <div class="stat-card"><span id="statMyTeams">0</span><small>моих анкет</small></div>
           <div class="stat-card"><span id="statCheckins">0</span><small>подтверждённых участий</small></div>
-          <div class="stat-card"><span id="statRole">—</span><small>роль в кабинете</small></div>
+          <div class="stat-card"><span id="statRole">нет</span><small>роль в кабинете</small></div>
         </div>
 
         <div class="panel">
@@ -94,7 +102,7 @@
           </div>
         </div>
 
-        <form class="form-card" id="createEventForm">
+        <form class="form-card" id="createEventForm" novalidate>
           <div class="form-grid">
             <label class="field">
               <span>Название *</span>
@@ -129,7 +137,7 @@
           </label>
           <label class="check">
             <input id="createNeedTeam" type="checkbox" />
-            <span>Нужны люди в тиму — покажем яркую плашку на афише</span>
+            <span>Нужны люди в тиму: покажем яркую плашку на афише</span>
           </label>
           <button class="btn btn-lime btn-block" type="submit">Отправить событие →</button>
         </form>
@@ -177,6 +185,11 @@
             <button class="btn btn-lime btn-sm" type="button" data-goto="create">+ Новое</button>
           </div>
           <div class="list" id="organizerEventsList"></div>
+          <div class="pager" id="organizerEventsPager" role="navigation" aria-label="Пагинация событий организатора" hidden>
+            <button class="btn btn-ghost btn-sm" type="button" data-page="prev">← Назад</button>
+            <span class="pager-status" aria-live="polite" aria-atomic="true"></span>
+            <button class="btn btn-ghost btn-sm" type="button" data-page="next">Вперёд →</button>
+          </div>
         </div>
 
         <div class="panel">
@@ -206,10 +219,15 @@
           <div class="data-table-wrap">
             <table class="data-table">
               <thead>
-                <tr><th>Студент</th><th>Группа</th><th>Роль</th><th>Статус</th><th></th></tr>
+                <tr><th scope="col">Студент</th><th scope="col">Группа</th><th scope="col">Роль</th><th scope="col">Статус</th><th scope="col"><span class="sr-only">Действия</span></th></tr>
               </thead>
               <tbody id="adminUsersBody"></tbody>
             </table>
+          </div>
+          <div class="pager" id="adminUsersPager" role="navigation" aria-label="Пагинация пользователей" hidden>
+            <button class="btn btn-ghost btn-sm" type="button" data-page="prev">← Назад</button>
+            <span class="pager-status" aria-live="polite" aria-atomic="true"></span>
+            <button class="btn btn-ghost btn-sm" type="button" data-page="next">Вперёд →</button>
           </div>
         </div>
 

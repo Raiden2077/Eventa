@@ -5,6 +5,7 @@
 *.db
 *.db-shm
 *.db-wal
+backups/
 App_Data/
 TestResults/
 *.pptx

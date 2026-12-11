@@ -2,23 +2,57 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F5F3EB" />
-  <meta name="description" content="Eventa — афиша мероприятий кафедры, поиск напарников и кабинет организатора." />
-  <title>EVENTA — все движи кампуса в одном месте</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <meta name="color-scheme" content="light" />
+  <meta name="description" content="Eventa: афиша мероприятий кафедры, поиск напарников и кабинет организатора." />
+  <title>EVENTA: все движи кампуса в одном месте</title>
+  <link rel="canonical" href="/" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <!-- TODO: после появления боевого домена добавить absolute canonical и og:url. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:site_name" content="EVENTA" />
+  <meta property="og:title" content="EVENTA: все движи кампуса в одном месте" />
+  <meta property="og:description" content="Афиша мероприятий кафедры, поиск напарников и кабинет организатора." />
+  <meta property="og:image" content="/og-cover.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Eventa: все движи кампуса" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="EVENTA: все движи кампуса в одном месте" />
+  <meta name="twitter:description" content="Афиша мероприятий кафедры, поиск напарников и кабинет организатора." />
+  <meta name="twitter:image" content="/og-cover.png" />
+  <meta name="twitter:image:alt" content="Eventa: все движи кампуса" />
+  <link rel="preload" href="/fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body class="page">
+  <noscript>
+    <div class="noscript">Для работы Eventa нужен JavaScript. Включи его или открой сайт в современном браузере.</div>
+  </noscript>
   <a class="skip-link" href="#afisha">Перейти к афише</a>
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились — начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
-      <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились — начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
+  <div class="ticker">
+    <div class="ticker-viewport">
+      <div class="ticker-track" aria-hidden="true">
+        <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились, начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
+        <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились, начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
+      </div>
     </div>
+    <button class="ticker-toggle" id="tickerToggle" type="button" aria-label="Пауза бегущей строки" aria-pressed="false">
+      <svg class="ticker-icon ticker-icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <rect x="3" y="2" width="3.5" height="12" rx="1"></rect>
+        <rect x="9.5" y="2" width="3.5" height="12" rx="1"></rect>
+      </svg>
+      <svg class="ticker-icon ticker-icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M4 2.5 13 8l-9 5.5z"></path>
+      </svg>
+    </button>
   </div>
 
   <header class="site-header">
@@ -42,7 +76,7 @@
       <div class="header-actions">
         <a class="btn btn-ghost btn-sm" id="loginLink" href="/login.html">Войти</a>
         <a class="btn btn-ghost btn-sm hidden" id="cabinetLink" href="/cabinet.html">Кабинет</a>
-        <a class="btn btn-lime btn-sm" id="headerCreateBtn" href="/login.html?returnUrl=/cabinet.html%23organizer">+ Ивент</a>
+        <a class="btn btn-lime btn-sm" id="headerCreateBtn" href="/login.html?returnUrl=/cabinet.html%23create">+ Ивент</a>
         <button class="nav-toggle" id="navToggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="siteNav">
           <span></span><span></span><span></span>
         </button>
@@ -60,7 +94,7 @@
           В ОДНОМ МЕСТЕ
         </h1>
         <p class="hero-sub">
-          Забудь про рассылки старост и 50 мёртвых чатов. Хакатоны, квартирники, спорт и поиск тиммейтов — на одной живой стене.
+          Забудь про рассылки старост и 50 мёртвых чатов. Хакатоны, квартирники, спорт и поиск тиммейтов: на одной живой стене.
         </p>
 
         <form class="searchbar" id="heroSearchForm" role="search">
@@ -70,35 +104,44 @@
         </form>
 
         <div class="hero-actions">
-          <button class="btn btn-lime btn-lg" type="button" data-open-team>Найти тиму <span aria-hidden="true">🔥</span></button>
-          <a class="btn btn-ink btn-lg" id="heroCreateBtn" href="/login.html?returnUrl=/cabinet.html%23organizer">Закинуть свой ивент</a>
+          <button class="btn btn-lime btn-lg" type="button" data-open-team>Найти тиму <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c4 0 7-2.8 7-6.6 0-3.4-2.2-6.1-4.6-8.4-.5 2.1-1.7 3.3-2.9 3.7.2-2.7-.8-5.1-2.5-6.7.2 3.2-1.4 5-3 6.7C4.7 12.1 5 13.8 5 15.4 5 19.2 8 22 12 22Z"></path></svg></button>
+          <a class="btn btn-ink btn-lg" id="heroCreateBtn" href="/login.html?returnUrl=/cabinet.html%23create">Закинуть свой ивент</a>
         </div>
 
         <div class="hero-note">
           <span>Бесплатно для студентов</span>
-          <span>Одна кафедра — один движ</span>
+          <span>Одна кафедра, один движ</span>
         </div>
       </div>
 
-      <aside class="hero-panel" aria-label="Живая сводка кампуса">
+      <aside class="hero-panel" id="campusSummary" aria-label="Живая сводка кампуса" aria-busy="true">
         <div class="panel-top">
           <span class="live-pill">LIVE СВОДКА</span>
           <span class="mono">CAMPUS // LIVE</span>
         </div>
         <div class="stat-block">
-          <span class="stat-number" id="statEventsCount">0</span>
+          <span class="stat-number is-loading" id="statEventsCount" aria-hidden="true"></span>
           <span class="stat-label">горячих ивентов в афише</span>
         </div>
         <div class="stat-block stat-dark">
-          <span class="stat-number" id="statTeammatesCount">0</span>
+          <span class="stat-number is-loading" id="statTeammatesCount" aria-hidden="true"></span>
           <span class="stat-label">студентов ищут тиммейтов сейчас</span>
         </div>
         <div class="stat-pair">
-          <div><span id="statGoingTotal">0</span><small>уже в деле</small></div>
-          <div><span id="statFormedTeams">0</span><small>тим собрано</small></div>
+          <div><span id="statGoingTotal" class="is-loading" aria-hidden="true"></span><small>уже в деле</small></div>
+          <div><span id="statFormedTeams" class="is-loading" aria-hidden="true"></span><small>тим собрано</small></div>
         </div>
         <button class="btn btn-lime btn-block" type="button" data-open-team>Смотреть все анкеты <span aria-hidden="true">→</span></button>
       </aside>
+    </section>
+
+    <section class="section container" id="dataError" role="alert" aria-labelledby="dataErrorTitle" hidden>
+      <div class="data-error">
+        <span class="eyebrow eyebrow-light">связь потеряна</span>
+        <h2 id="dataErrorTitle" tabindex="-1">Не удалось загрузить кампус</h2>
+        <p>Проверь соединение и попробуй ещё раз. Данные не пропали, просто не доехали.</p>
+        <button type="button" id="retryLoad" class="btn btn-electric">Повторить</button>
+      </div>
     </section>
 
     <section class="section container" id="afisha">
@@ -121,10 +164,10 @@
           <span class="sr-only">Поиск по афише</span>
           <input id="afishaSearchInput" type="search" placeholder="Поиск по названию, месту или организатору..." autocomplete="off" />
         </label>
-        <span class="result-count" id="eventsCountLabel">0 событий</span>
+        <span class="result-count" id="eventsCountLabel" aria-live="polite" aria-atomic="true">Загружаем…</span>
       </div>
 
-      <div class="event-grid" id="eventsGrid" aria-live="polite"></div>
+      <div class="event-grid" id="eventsGrid" aria-busy="true"></div>
 
       <div class="empty hidden" id="eventsEmpty">
         <strong>Пусто, как в кошельке до стипендии.</strong>
@@ -156,7 +199,8 @@
             </label>
           </div>
 
-          <div class="wall-grid" id="wallGrid" aria-live="polite"></div>
+          <div class="wall-grid" id="wallGrid" aria-busy="true"></div>
+          <span class="sr-only" id="wallCountLabel" aria-live="polite" aria-atomic="true">Загружаем…</span>
           <div class="wall-empty hidden" id="wallEmpty">По этому фильтру стикеров пока нет. Повесь первый запрос или переключи вкладку.</div>
         </div>
       </div>
@@ -193,7 +237,7 @@
     <div class="container footer-inner">
       <div>
         <strong>EVENTA // СДЕЛАНО СТУДЕНТАМИ ДЛЯ СТУДЕНТОВ</strong>
-        <p>Живой MVP кафедры: события, участие, команды и аналитика в одном месте.</p>
+        <p>Живой проект кафедры: события, участие, команды и аналитика в одном месте.</p>
       </div>
       <div class="footer-actions">
         <a class="btn btn-ghost btn-sm" href="/login.html">Войти</a>
@@ -249,7 +293,7 @@
             <span>Твой Telegram</span>
             <input id="teamTelegramInput" type="text" maxlength="40" required placeholder="@username" />
           </label>
-          <button class="btn btn-lime btn-block" type="submit">Закинуть анкету <span aria-hidden="true">🔥</span></button>
+          <button class="btn btn-lime btn-block" type="submit">Закинуть анкету <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c4 0 7-2.8 7-6.6 0-3.4-2.2-6.1-4.6-8.4-.5 2.1-1.7 3.3-2.9 3.7.2-2.7-.8-5.1-2.5-6.7.2 3.2-1.4 5-3 6.7C4.7 12.1 5 13.8 5 15.4 5 19.2 8 22 12 22Z"></path></svg></button>
         </form>
       </div>
     </div>

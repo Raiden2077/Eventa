@@ -99,6 +99,43 @@ public sealed class EventaService(EventaDbContext db)
         return result.Select(x => MapEvent(x, viewer)).ToList();
     }
 
+    public async Task<PagedResult<EventDto>> GetOrganizerEventsPageAsync(
+        UserContext viewer,
+        int page,
+        int pageSize,
+        CancellationToken ct = default)
+    {
+        var departmentId = await GetDepartmentIdAsync(ct);
+        var events = db.Events
+            .AsNoTracking()
+            .Where(x => x.DepartmentId == departmentId && x.CreatedByUserId == viewer.Id)
+            .AsQueryable();
+
+        if (!viewer.IsAdmin)
+        {
+            events = events.Where(x =>
+                x.Status == EventStatus.Published ||
+                x.CreatedByUserId == viewer.Id);
+        }
+
+        var total = await events.CountAsync(ct);
+        var result = await events
+            .Include(x => x.CreatedByUser)
+            .Include(x => x.Registrations)
+            .Include(x => x.TeamRequests)
+            .OrderBy(x => x.StartsAt)
+            .ThenBy(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return new PagedResult<EventDto>(
+            result.Select(x => MapEvent(x, viewer)).ToList(),
+            total,
+            page,
+            pageSize);
+    }
+
     public async Task<EventDto?> GetEventAsync(long id, UserContext? viewer, CancellationToken ct = default)
     {
         var departmentId = await GetDepartmentIdAsync(ct);
@@ -666,8 +703,42 @@ public sealed class EventaService(EventaDbContext db)
             .AsNoTracking()
             .Where(x => x.DepartmentId == departmentId)
             .OrderBy(x => x.DisplayName)
+            .ThenBy(x => x.Id)
             .ToListAsync(ct);
 
+        return await MapAdminUsersAsync(users, departmentId, ct);
+    }
+
+    public async Task<PagedResult<AdminUserDto>> GetAdminUsersPageAsync(
+        Guid departmentId,
+        int page,
+        int pageSize,
+        CancellationToken ct = default)
+    {
+        var usersQuery = db.Users
+            .AsNoTracking()
+            .Where(x => x.DepartmentId == departmentId);
+
+        var total = await usersQuery.CountAsync(ct);
+        var users = await usersQuery
+            .OrderBy(x => x.DisplayName)
+            .ThenBy(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return new PagedResult<AdminUserDto>(
+            await MapAdminUsersAsync(users, departmentId, ct),
+            total,
+            page,
+            pageSize);
+    }
+
+    private async Task<IReadOnlyList<AdminUserDto>> MapAdminUsersAsync(
+        IReadOnlyList<AppUser> users,
+        Guid departmentId,
+        CancellationToken ct)
+    {
         var userIds = users.Select(x => x.Id).ToArray();
         var roles = await db.UserRoles
             .Where(x => userIds.Contains(x.UserId))
@@ -675,7 +746,7 @@ public sealed class EventaService(EventaDbContext db)
             .ToListAsync(ct);
 
         var eventCounts = await db.Events
-            .Where(x => x.DepartmentId == departmentId)
+            .Where(x => x.DepartmentId == departmentId && userIds.Contains(x.CreatedByUserId))
             .GroupBy(x => x.CreatedByUserId)
             .Select(x => new { UserId = x.Key, Count = x.Count() })
             .ToDictionaryAsync(x => x.UserId, x => x.Count, ct);

@@ -23,6 +23,9 @@
     wallEmpty: document.getElementById("wallEmpty"),
     wallSearch: document.getElementById("wallSearchInput"),
     wallTabs: document.getElementById("wallTabs"),
+    wallCountLabel: document.getElementById("wallCountLabel"),
+    tickerTrack: document.querySelector(".ticker-track"),
+    tickerToggle: document.getElementById("tickerToggle"),
     eventModal: document.getElementById("eventModal"),
     eventModalTitle: document.getElementById("eventModalTitle"),
     eventModalTag: document.getElementById("eventModalTag"),
@@ -42,19 +45,25 @@
     heroCreateBtn: document.getElementById("heroCreateBtn"),
     navToggle: document.getElementById("navToggle"),
     siteNav: document.getElementById("siteNav"),
-    toast: document.getElementById("toast")
+    toast: document.getElementById("toast"),
+    dataError: document.getElementById("dataError"),
+    dataErrorTitle: document.getElementById("dataErrorTitle"),
+    retryLoad: document.getElementById("retryLoad"),
+    campusSummary: document.getElementById("campusSummary"),
+    afisha: document.getElementById("afisha"),
+    wall: document.getElementById("wall"),
+    statEventsCount: document.getElementById("statEventsCount"),
+    statTeammatesCount: document.getElementById("statTeammatesCount"),
+    statGoingTotal: document.getElementById("statGoingTotal"),
+    statFormedTeams: document.getElementById("statFormedTeams")
   };
-
-  function isOrganizer() {
-    return Boolean(state.user && (state.user.roles.includes("Organizer") || state.user.roles.includes("DepartmentAdmin")));
-  }
 
   function prefersReducedMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   function cabinetCreateUrl() {
-    return isOrganizer() ? "/cabinet.html#organizer" : "/cabinet.html#create";
+    return "/cabinet.html#create";
   }
 
   function renderHeader() {
@@ -68,8 +77,8 @@
     } else {
       els.loginLink.classList.remove("hidden");
       els.cabinetLink.classList.add("hidden");
-      els.headerCreateBtn.href = ui.loginUrl("/cabinet.html#organizer");
-      els.heroCreateBtn.href = ui.loginUrl("/cabinet.html#organizer");
+      els.headerCreateBtn.href = ui.loginUrl("/cabinet.html#create");
+      els.heroCreateBtn.href = ui.loginUrl("/cabinet.html#create");
     }
 
     if (els.mobileLoginLink && els.mobileCabinetLink) {
@@ -78,22 +87,113 @@
     }
   }
 
+  function statElements() {
+    return [els.statEventsCount, els.statTeammatesCount, els.statGoingTotal, els.statFormedTeams].filter(Boolean);
+  }
+
+  function setStatsLoading() {
+    statElements().forEach((element) => {
+      element.textContent = "";
+      element.classList.add("is-loading");
+      element.setAttribute("aria-hidden", "true");
+    });
+    if (els.campusSummary) els.campusSummary.setAttribute("aria-busy", "true");
+  }
+
   function renderStats() {
     if (!state.data) return;
     const events = state.data.events || [];
     const team = state.data.teamRequests || [];
     const summary = state.data.summary || {};
-    document.getElementById("statEventsCount").textContent = events.length;
-    document.getElementById("statTeammatesCount").textContent = team.filter((x) => x.status === "Active").length;
-    document.getElementById("statGoingTotal").textContent = summary.totalRegistrations || 0;
-    document.getElementById("statFormedTeams").textContent = summary.formedTeams || 0;
+    const values = [
+      [els.statEventsCount, events.length],
+      [els.statTeammatesCount, team.filter((x) => x.status === "Active").length],
+      [els.statGoingTotal, summary.totalRegistrations || 0],
+      [els.statFormedTeams, summary.formedTeams || 0]
+    ];
+    values.forEach(([element, value]) => {
+      if (!element) return;
+      element.textContent = value;
+      element.classList.remove("is-loading");
+      element.removeAttribute("aria-hidden");
+    });
+    if (els.campusSummary) els.campusSummary.setAttribute("aria-busy", "false");
+  }
+
+  function renderStatsUnavailable() {
+    statElements().forEach((element) => {
+      element.textContent = "нет";
+      element.classList.remove("is-loading");
+      element.removeAttribute("aria-hidden");
+    });
+    if (els.campusSummary) els.campusSummary.setAttribute("aria-busy", "false");
+  }
+
+  function skeletonCard(wall) {
+    return `
+      <div class="skeleton-card${wall ? " skeleton-wall" : ""}" aria-hidden="true">
+        <div class="skeleton-line is-short"></div>
+        <div class="skeleton-line is-title"></div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line is-medium"></div>
+        <div class="skeleton-line is-pill"></div>
+        <div class="skeleton-line is-button"></div>
+      </div>
+    `;
+  }
+
+  function renderSkeletons() {
+    setStatsLoading();
+    if (els.eventsGrid) {
+      els.eventsGrid.setAttribute("aria-busy", "true");
+      els.eventsGrid.innerHTML = Array.from({ length: 3 }, () => skeletonCard(false)).join("");
+    }
+    if (els.wallGrid) {
+      els.wallGrid.setAttribute("aria-busy", "true");
+      els.wallGrid.innerHTML = Array.from({ length: 3 }, () => skeletonCard(true)).join("");
+    }
+    if (els.eventsEmpty) els.eventsEmpty.classList.add("hidden");
+    if (els.wallEmpty) els.wallEmpty.classList.add("hidden");
+    if (els.eventsCountLabel) els.eventsCountLabel.textContent = "Загружаем…";
+    if (els.wallCountLabel) els.wallCountLabel.textContent = "Загружаем…";
+    if (els.dataError) els.dataError.hidden = true;
+    if (els.afisha) els.afisha.hidden = false;
+    if (els.wall) els.wall.hidden = false;
+  }
+
+  function showDataError() {
+    if (els.eventsGrid) {
+      els.eventsGrid.setAttribute("aria-busy", "false");
+      els.eventsGrid.innerHTML = "";
+    }
+    if (els.wallGrid) {
+      els.wallGrid.setAttribute("aria-busy", "false");
+      els.wallGrid.innerHTML = "";
+    }
+    if (els.eventsEmpty) els.eventsEmpty.classList.add("hidden");
+    if (els.wallEmpty) els.wallEmpty.classList.add("hidden");
+    if (els.eventsCountLabel) els.eventsCountLabel.textContent = "Данные недоступны";
+    if (els.wallCountLabel) els.wallCountLabel.textContent = "Данные недоступны";
+    if (els.afisha) els.afisha.hidden = true;
+    if (els.wall) els.wall.hidden = true;
+    renderStatsUnavailable();
+    if (els.dataError) els.dataError.hidden = false;
+    if (els.dataErrorTitle) els.dataErrorTitle.focus({ preventScroll: true });
+  }
+
+  function markDataReady() {
+    if (els.dataError) els.dataError.hidden = true;
+    if (els.afisha) els.afisha.hidden = false;
+    if (els.wall) els.wall.hidden = false;
+    if (els.eventsGrid) els.eventsGrid.setAttribute("aria-busy", "false");
+    if (els.wallGrid) els.wallGrid.setAttribute("aria-busy", "false");
   }
 
   function renderCategories() {
     if (!els.categoryFilters || !state.data) return;
     const categories = ["ВСЕ"].concat(state.data.categories || []);
     els.categoryFilters.innerHTML = categories.map((category) => `
-      <button class="chip ${state.category === category ? "is-active" : ""}" type="button" data-category="${ui.escapeHtml(category)}">
+      <button class="chip ${state.category === category ? "is-active" : ""}" type="button" data-category="${ui.escapeHtml(category)}" aria-pressed="${state.category === category ? "true" : "false"}">
         ${ui.escapeHtml(category)}
       </button>
     `).join("");
@@ -137,16 +237,16 @@
           ${status}
           <h3>${ui.escapeHtml(event.title)}</h3>
           <div class="event-meta">
-            <span>📍 ${ui.escapeHtml(event.location)}</span>
-            <span>👤 ${ui.escapeHtml(event.organizer)}</span>
+            <span>${ui.icon("pin")}${ui.escapeHtml(event.location)}</span>
+            <span>${ui.icon("user")}${ui.escapeHtml(event.organizer)}</span>
           </div>
-          <p class="event-desc">${ui.escapeHtml(event.description || "Без описания — приходи и узнаешь.")}</p>
+          <p class="event-desc">${ui.escapeHtml(event.description || "Без описания: приходи и узнаешь.")}</p>
           <div class="event-tags">${teamTag}</div>
           <div class="event-footer">
             <span class="event-going">${event.goingCount} ${plural(event.goingCount, "идёт", "идут", "идут")}${event.checkedInCount ? ` · ${event.checkedInCount} пришли` : ""}</span>
             <div class="event-actions">
               <button class="btn btn-ghost" type="button" data-action="details" data-id="${event.id}">Подробнее</button>
-              <button class="btn ${goingClass}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? "Я в деле ✓" : "Я в деле"}</button>
+              <button class="btn ${goingClass}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? `Я в деле ${ui.icon("check")}` : "Я в деле"}</button>
             </div>
           </div>
         </article>
@@ -168,6 +268,9 @@
   function renderWall() {
     if (!els.wallGrid || !state.data) return;
     const requests = (state.data.teamRequests || []).filter(wallMatches);
+    if (els.wallCountLabel) {
+      els.wallCountLabel.textContent = `${requests.length} ${plural(requests.length, "анкета", "анкеты", "анкет")}`;
+    }
     els.wallEmpty.classList.toggle("hidden", requests.length > 0);
     els.wallGrid.innerHTML = requests.map((request) => {
       const telegram = String(request.telegram || "").replace(/^@/, "");
@@ -259,7 +362,7 @@
         <span>Твой Telegram</span>
         <input id="teamTelegramInput" type="text" maxlength="40" required placeholder="@username" />
       </label>
-      <button class="btn btn-lime btn-block" type="submit">Закинуть анкету <span aria-hidden="true">🔥</span></button>
+      <button class="btn btn-lime btn-block" type="submit">Закинуть анкету ${ui.icon("flame")}</button>
     `;
 
     els.teamEventSelect = document.getElementById("teamEventSelect");
@@ -329,7 +432,7 @@
       </div>
       <p class="detail-description">${ui.escapeHtml(event.description || "Описание скоро появится.")}</p>
       <div class="form-row">
-        <button class="btn ${event.isGoing ? "btn-lime" : "btn-electric"}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? "Я в деле ✓" : "Я в деле"}</button>
+        <button class="btn ${event.isGoing ? "btn-lime" : "btn-electric"}" type="button" data-action="going" data-id="${event.id}">${event.isGoing ? `Я в деле ${ui.icon("check")}` : "Я в деле"}</button>
         <button class="btn btn-ghost" type="button" data-action="team-from-event" data-id="${event.id}">Найти тиму</button>
       </div>
       <h4>Кто ищет тиму на это событие</h4>
@@ -356,11 +459,19 @@
     }
 
     try {
+      const modalWasOpen = !els.eventModal.classList.contains("hidden");
       await api.post(`/api/events/${eventId}/going`);
       ui.toast("Отметка обновлена. Увидимся на движе!");
       await loadData();
-      if (!els.eventModal.classList.contains("hidden")) {
+      if (modalWasOpen) {
         openEventModal(eventId);
+        const freshTrigger = els.eventsGrid.querySelector(`[data-action="details"][data-id="${eventId}"]`);
+        if (freshTrigger) els.eventModal._returnFocus = freshTrigger;
+        const modalButton = els.eventModalBody.querySelector(`[data-action="going"][data-id="${eventId}"]`);
+        if (modalButton) modalButton.focus({ preventScroll: true });
+      } else {
+        const gridButton = els.eventsGrid.querySelector(`[data-action="going"][data-id="${eventId}"]`);
+        if (gridButton) requestAnimationFrame(() => gridButton.focus({ preventScroll: true }));
       }
     } catch (error) {
       ui.toast(error.message, true);
@@ -384,7 +495,9 @@
 
   function openModal(modal) {
     if (!modal) return;
-    modal._returnFocus = document.activeElement;
+    if (modal.classList.contains("hidden")) {
+      modal._returnFocus = document.activeElement;
+    }
     modal.classList.remove("hidden");
     document.body.classList.add("modal-open");
     setBackgroundInert(true);
@@ -436,6 +549,7 @@
   async function loadData() {
     state.data = await api.get("/api/bootstrap");
     state.user = state.data.currentUser;
+    markDataReady();
     renderHeader();
     renderStats();
     renderCategories();
@@ -454,7 +568,11 @@
         const chip = event.target.closest("[data-category]");
         if (!chip) return;
         state.category = chip.dataset.category;
-        renderCategories();
+        els.categoryFilters.querySelectorAll("[data-category]").forEach((button) => {
+          const active = button.dataset.category === state.category;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", active ? "true" : "false");
+        });
         renderEvents();
       });
     }
@@ -579,10 +697,15 @@
       });
     }
 
+    if (els.retryLoad) {
+      els.retryLoad.addEventListener("click", retryLoad);
+    }
+
     if (els.navToggle) {
       els.navToggle.addEventListener("click", () => {
         const open = els.siteNav.classList.toggle("is-open");
         els.navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        els.navToggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
       });
     }
 
@@ -590,15 +713,47 @@
       link.addEventListener("click", () => {
         els.siteNav.classList.remove("is-open");
         els.navToggle.setAttribute("aria-expanded", "false");
+        els.navToggle.setAttribute("aria-label", "Открыть меню");
       });
     });
+
+    if (els.tickerToggle && els.tickerTrack) {
+      els.tickerToggle.addEventListener("click", () => {
+        const paused = els.tickerTrack.classList.toggle("is-paused");
+        els.tickerToggle.setAttribute("aria-pressed", paused ? "true" : "false");
+        els.tickerToggle.setAttribute("aria-label", paused ? "Запустить бегущую строку" : "Пауза бегущей строки");
+      });
+    }
+  }
+
+  async function retryLoad() {
+    const button = els.retryLoad;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Загружаем…";
+    }
+    renderSkeletons();
+    try {
+      await loadData();
+      ui.toast("Кампус снова на связи.");
+    } catch (error) {
+      showDataError();
+      ui.toast(error.message, true);
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Повторить";
+      }
+    }
   }
 
   async function init() {
     bindEvents();
+    renderSkeletons();
     try {
       await loadData();
     } catch (error) {
+      showDataError();
       ui.toast(error.message, true);
     }
   }

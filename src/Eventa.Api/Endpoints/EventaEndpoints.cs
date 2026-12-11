@@ -320,6 +320,8 @@ public static class EventaEndpoints
         });
 
         api.MapGet("/organizer/events", async (
+            int? page,
+            int? pageSize,
             CurrentUserService current,
             EventaService service,
             CancellationToken ct) =>
@@ -330,7 +332,24 @@ public static class EventaEndpoints
                 return Results.Json(new ApiError("Раздел доступен организаторам."), statusCode: StatusCodes.Status403Forbidden);
             }
 
-            return Results.Ok(await service.GetEventsAsync(viewer, null, false, null, ct, onlyMine: true));
+            if (page is null && pageSize is null)
+            {
+                return Results.Ok(await service.GetEventsAsync(viewer, null, false, null, ct, onlyMine: true));
+            }
+
+            var currentPage = page ?? 1;
+            var size = pageSize ?? 20;
+            if (currentPage < 1)
+            {
+                return Results.BadRequest(new ApiError("Страница должна быть не меньше 1."));
+            }
+
+            if (size is < 10 or > 50)
+            {
+                return Results.BadRequest(new ApiError("Размер страницы должен быть от 10 до 50."));
+            }
+
+            return Results.Ok(await service.GetOrganizerEventsPageAsync(viewer, currentPage, size, ct));
         });
 
         api.MapGet("/organizer/report.csv", async (
@@ -353,6 +372,8 @@ public static class EventaEndpoints
         });
 
         api.MapGet("/admin/users", async (
+            int? page,
+            int? pageSize,
             CurrentUserService current,
             EventaService service,
             CancellationToken ct) =>
@@ -363,7 +384,24 @@ public static class EventaEndpoints
                 return Results.Json(new ApiError("Раздел доступен админу кафедры."), statusCode: StatusCodes.Status403Forbidden);
             }
 
-            return Results.Ok(await service.GetAdminUsersAsync(viewer.User.DepartmentId, ct));
+            if (page is null && pageSize is null)
+            {
+                return Results.Ok(await service.GetAdminUsersAsync(viewer.User.DepartmentId, ct));
+            }
+
+            var currentPage = page ?? 1;
+            var size = pageSize ?? 20;
+            if (currentPage < 1)
+            {
+                return Results.BadRequest(new ApiError("Страница должна быть не меньше 1."));
+            }
+
+            if (size is < 10 or > 50)
+            {
+                return Results.BadRequest(new ApiError("Размер страницы должен быть от 10 до 50."));
+            }
+
+            return Results.Ok(await service.GetAdminUsersPageAsync(viewer.User.DepartmentId, currentPage, size, ct));
         });
 
         api.MapPatch("/admin/users/{id:guid}/role", async (

@@ -42,7 +42,7 @@
       <div class="header-actions">
         <a class="btn btn-ghost btn-sm" id="loginLink" href="/login.html">Войти</a>
         <a class="btn btn-ghost btn-sm hidden" id="cabinetLink" href="/cabinet.html">Кабинет</a>
-        <a class="btn btn-lime btn-sm" id="headerCreateBtn" href="/login.html?returnUrl=/cabinet.html%23organizer">+ Ивент</a>
+        <a class="btn btn-lime btn-sm" id="headerCreateBtn" href="/login.html?returnUrl=/cabinet.html%23create">+ Ивент</a>
         <button class="nav-toggle" id="navToggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="siteNav">
           <span></span><span></span><span></span>
         </button>
@@ -71,7 +71,7 @@
 
         <div class="hero-actions">
           <button class="btn btn-lime btn-lg" type="button" data-open-team>Найти тиму <span aria-hidden="true">🔥</span></button>
-          <a class="btn btn-ink btn-lg" id="heroCreateBtn" href="/login.html?returnUrl=/cabinet.html%23organizer">Закинуть свой ивент</a>
+          <a class="btn btn-ink btn-lg" id="heroCreateBtn" href="/login.html?returnUrl=/cabinet.html%23create">Закинуть свой ивент</a>
         </div>
 
         <div class="hero-note">
@@ -80,25 +80,34 @@
         </div>
       </div>
 
-      <aside class="hero-panel" aria-label="Живая сводка кампуса">
+      <aside class="hero-panel" id="campusSummary" aria-label="Живая сводка кампуса" aria-busy="true">
         <div class="panel-top">
           <span class="live-pill">LIVE СВОДКА</span>
           <span class="mono">CAMPUS // LIVE</span>
         </div>
         <div class="stat-block">
-          <span class="stat-number" id="statEventsCount">0</span>
+          <span class="stat-number is-loading" id="statEventsCount" aria-hidden="true"></span>
           <span class="stat-label">горячих ивентов в афише</span>
         </div>
         <div class="stat-block stat-dark">
-          <span class="stat-number" id="statTeammatesCount">0</span>
+          <span class="stat-number is-loading" id="statTeammatesCount" aria-hidden="true"></span>
           <span class="stat-label">студентов ищут тиммейтов сейчас</span>
         </div>
         <div class="stat-pair">
-          <div><span id="statGoingTotal">0</span><small>уже в деле</small></div>
-          <div><span id="statFormedTeams">0</span><small>тим собрано</small></div>
+          <div><span id="statGoingTotal" class="is-loading" aria-hidden="true"></span><small>уже в деле</small></div>
+          <div><span id="statFormedTeams" class="is-loading" aria-hidden="true"></span><small>тим собрано</small></div>
         </div>
         <button class="btn btn-lime btn-block" type="button" data-open-team>Смотреть все анкеты <span aria-hidden="true">→</span></button>
       </aside>
+    </section>
+
+    <section class="section container" id="dataError" role="alert" aria-labelledby="dataErrorTitle" hidden>
+      <div class="data-error">
+        <span class="eyebrow eyebrow-light">связь потеряна</span>
+        <h2 id="dataErrorTitle" tabindex="-1">Не удалось загрузить кампус</h2>
+        <p>Проверь соединение и попробуй ещё раз. Данные не пропали — просто не доехали.</p>
+        <button type="button" id="retryLoad" class="btn btn-electric">Повторить</button>
+      </div>
     </section>
 
     <section class="section container" id="afisha">
@@ -121,10 +130,10 @@
           <span class="sr-only">Поиск по афише</span>
           <input id="afishaSearchInput" type="search" placeholder="Поиск по названию, месту или организатору..." autocomplete="off" />
         </label>
-        <span class="result-count" id="eventsCountLabel">0 событий</span>
+        <span class="result-count" id="eventsCountLabel">Загружаем…</span>
       </div>
 
-      <div class="event-grid" id="eventsGrid" aria-live="polite"></div>
+      <div class="event-grid" id="eventsGrid" aria-live="polite" aria-busy="true"></div>
 
       <div class="empty hidden" id="eventsEmpty">
         <strong>Пусто, как в кошельке до стипендии.</strong>
@@ -156,7 +165,7 @@
             </label>
           </div>
 
-          <div class="wall-grid" id="wallGrid" aria-live="polite"></div>
+          <div class="wall-grid" id="wallGrid" aria-live="polite" aria-busy="true"></div>
           <div class="wall-empty hidden" id="wallEmpty">По этому фильтру стикеров пока нет. Повесь первый запрос или переключи вкладку.</div>
         </div>
       </div>

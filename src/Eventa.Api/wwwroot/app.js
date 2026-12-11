@@ -42,19 +42,25 @@
     heroCreateBtn: document.getElementById("heroCreateBtn"),
     navToggle: document.getElementById("navToggle"),
     siteNav: document.getElementById("siteNav"),
-    toast: document.getElementById("toast")
+    toast: document.getElementById("toast"),
+    dataError: document.getElementById("dataError"),
+    dataErrorTitle: document.getElementById("dataErrorTitle"),
+    retryLoad: document.getElementById("retryLoad"),
+    campusSummary: document.getElementById("campusSummary"),
+    afisha: document.getElementById("afisha"),
+    wall: document.getElementById("wall"),
+    statEventsCount: document.getElementById("statEventsCount"),
+    statTeammatesCount: document.getElementById("statTeammatesCount"),
+    statGoingTotal: document.getElementById("statGoingTotal"),
+    statFormedTeams: document.getElementById("statFormedTeams")
   };
-
-  function isOrganizer() {
-    return Boolean(state.user && (state.user.roles.includes("Organizer") || state.user.roles.includes("DepartmentAdmin")));
-  }
 
   function prefersReducedMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   function cabinetCreateUrl() {
-    return isOrganizer() ? "/cabinet.html#organizer" : "/cabinet.html#create";
+    return "/cabinet.html#create";
   }
 
   function renderHeader() {
@@ -68,8 +74,8 @@
     } else {
       els.loginLink.classList.remove("hidden");
       els.cabinetLink.classList.add("hidden");
-      els.headerCreateBtn.href = ui.loginUrl("/cabinet.html#organizer");
-      els.heroCreateBtn.href = ui.loginUrl("/cabinet.html#organizer");
+      els.headerCreateBtn.href = ui.loginUrl("/cabinet.html#create");
+      els.heroCreateBtn.href = ui.loginUrl("/cabinet.html#create");
     }
 
     if (els.mobileLoginLink && els.mobileCabinetLink) {
@@ -78,15 +84,104 @@
     }
   }
 
+  function statElements() {
+    return [els.statEventsCount, els.statTeammatesCount, els.statGoingTotal, els.statFormedTeams].filter(Boolean);
+  }
+
+  function setStatsLoading() {
+    statElements().forEach((element) => {
+      element.textContent = "";
+      element.classList.add("is-loading");
+      element.setAttribute("aria-hidden", "true");
+    });
+    if (els.campusSummary) els.campusSummary.setAttribute("aria-busy", "true");
+  }
+
   function renderStats() {
     if (!state.data) return;
     const events = state.data.events || [];
     const team = state.data.teamRequests || [];
     const summary = state.data.summary || {};
-    document.getElementById("statEventsCount").textContent = events.length;
-    document.getElementById("statTeammatesCount").textContent = team.filter((x) => x.status === "Active").length;
-    document.getElementById("statGoingTotal").textContent = summary.totalRegistrations || 0;
-    document.getElementById("statFormedTeams").textContent = summary.formedTeams || 0;
+    const values = [
+      [els.statEventsCount, events.length],
+      [els.statTeammatesCount, team.filter((x) => x.status === "Active").length],
+      [els.statGoingTotal, summary.totalRegistrations || 0],
+      [els.statFormedTeams, summary.formedTeams || 0]
+    ];
+    values.forEach(([element, value]) => {
+      if (!element) return;
+      element.textContent = value;
+      element.classList.remove("is-loading");
+      element.removeAttribute("aria-hidden");
+    });
+    if (els.campusSummary) els.campusSummary.setAttribute("aria-busy", "false");
+  }
+
+  function renderStatsUnavailable() {
+    statElements().forEach((element) => {
+      element.textContent = "—";
+      element.classList.remove("is-loading");
+      element.removeAttribute("aria-hidden");
+    });
+    if (els.campusSummary) els.campusSummary.setAttribute("aria-busy", "false");
+  }
+
+  function skeletonCard(wall) {
+    return `
+      <div class="skeleton-card${wall ? " skeleton-wall" : ""}" aria-hidden="true">
+        <div class="skeleton-line is-short"></div>
+        <div class="skeleton-line is-title"></div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line is-medium"></div>
+        <div class="skeleton-line is-pill"></div>
+        <div class="skeleton-line is-button"></div>
+      </div>
+    `;
+  }
+
+  function renderSkeletons() {
+    setStatsLoading();
+    if (els.eventsGrid) {
+      els.eventsGrid.setAttribute("aria-busy", "true");
+      els.eventsGrid.innerHTML = Array.from({ length: 3 }, () => skeletonCard(false)).join("");
+    }
+    if (els.wallGrid) {
+      els.wallGrid.setAttribute("aria-busy", "true");
+      els.wallGrid.innerHTML = Array.from({ length: 3 }, () => skeletonCard(true)).join("");
+    }
+    if (els.eventsEmpty) els.eventsEmpty.classList.add("hidden");
+    if (els.wallEmpty) els.wallEmpty.classList.add("hidden");
+    if (els.eventsCountLabel) els.eventsCountLabel.textContent = "Загружаем…";
+    if (els.dataError) els.dataError.hidden = true;
+    if (els.afisha) els.afisha.hidden = false;
+    if (els.wall) els.wall.hidden = false;
+  }
+
+  function showDataError() {
+    if (els.eventsGrid) {
+      els.eventsGrid.setAttribute("aria-busy", "false");
+      els.eventsGrid.innerHTML = "";
+    }
+    if (els.wallGrid) {
+      els.wallGrid.setAttribute("aria-busy", "false");
+      els.wallGrid.innerHTML = "";
+    }
+    if (els.eventsEmpty) els.eventsEmpty.classList.add("hidden");
+    if (els.wallEmpty) els.wallEmpty.classList.add("hidden");
+    if (els.eventsCountLabel) els.eventsCountLabel.textContent = "Данные недоступны";
+    if (els.afisha) els.afisha.hidden = true;
+    if (els.wall) els.wall.hidden = true;
+    renderStatsUnavailable();
+    if (els.dataError) els.dataError.hidden = false;
+    if (els.dataErrorTitle) els.dataErrorTitle.focus({ preventScroll: true });
+  }
+
+  function markDataReady() {
+    if (els.dataError) els.dataError.hidden = true;
+    if (els.afisha) els.afisha.hidden = false;
+    if (els.wall) els.wall.hidden = false;
+    if (els.eventsGrid) els.eventsGrid.setAttribute("aria-busy", "false");
+    if (els.wallGrid) els.wallGrid.setAttribute("aria-busy", "false");
   }
 
   function renderCategories() {
@@ -436,6 +531,7 @@
   async function loadData() {
     state.data = await api.get("/api/bootstrap");
     state.user = state.data.currentUser;
+    markDataReady();
     renderHeader();
     renderStats();
     renderCategories();
@@ -579,6 +675,10 @@
       });
     }
 
+    if (els.retryLoad) {
+      els.retryLoad.addEventListener("click", retryLoad);
+    }
+
     if (els.navToggle) {
       els.navToggle.addEventListener("click", () => {
         const open = els.siteNav.classList.toggle("is-open");
@@ -594,11 +694,34 @@
     });
   }
 
+  async function retryLoad() {
+    const button = els.retryLoad;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Загружаем…";
+    }
+    renderSkeletons();
+    try {
+      await loadData();
+      ui.toast("Кампус снова на связи.");
+    } catch (error) {
+      showDataError();
+      ui.toast(error.message, true);
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Повторить";
+      }
+    }
+  }
+
   async function init() {
     bindEvents();
+    renderSkeletons();
     try {
       await loadData();
     } catch (error) {
+      showDataError();
       ui.toast(error.message, true);
     }
   }

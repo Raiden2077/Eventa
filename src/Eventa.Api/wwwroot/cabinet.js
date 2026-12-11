@@ -63,10 +63,18 @@
   }
 
   function showSection(name) {
+    const requested = name;
     const allowed = ["overview", "create", "my-events", "my-teams", "profile"];
-    if (name === "organizer" && !isOrganizer()) name = "overview";
-    if (name === "admin" && !isAdmin()) name = "overview";
-    if (!allowed.includes(name) && name !== "organizer" && name !== "admin") name = "overview";
+    const roleRestricted = (requested === "organizer" && !isOrganizer()) || (requested === "admin" && !isAdmin());
+    const unknown = !allowed.includes(requested) && requested !== "organizer" && requested !== "admin";
+
+    if (roleRestricted || unknown) {
+      name = "overview";
+      ui.toast(
+        roleRestricted ? "Этот раздел недоступен для твоей роли." : "Такого раздела нет — открыли обзор.",
+        true
+      );
+    }
 
     document.querySelectorAll(".cabinet-section").forEach((section) => {
       section.classList.toggle("is-active", section.id === `section-${name}`);
@@ -139,7 +147,7 @@
           </div>
           <div class="list-item-actions">
             <a class="btn btn-ghost" href="/#afisha">Открыть</a>
-            <button class="btn btn-danger" type="button" data-action="cancel-going" data-id="${event.id}">Отменить</button>
+            <button class="btn btn-danger" type="button" data-action="cancel-going" data-id="${event.id}" aria-label="Отменить участие в событии «${ui.escapeHtml(event.title)}»">Отменить</button>
           </div>
         </div>
       `).join("")
@@ -156,7 +164,7 @@
           if (request.status === "Found") {
             actions.push(`<button class="btn btn-ghost" type="button" data-action="team-active" data-id="${request.id}">Вернуть в поиск</button>`);
           }
-          actions.push(`<button class="btn btn-danger" type="button" data-action="team-delete" data-id="${request.id}">Удалить</button>`);
+          actions.push(`<button class="btn btn-danger" type="button" data-action="team-delete" data-id="${request.id}" aria-label="Удалить анкету «${ui.escapeHtml(request.roleTag)}»">Удалить</button>`);
 
           return `
             <div class="list-item">
@@ -180,8 +188,8 @@
             <small>${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${event.goingCount} идут · ${event.checkedInCount} пришли</small>
           </div>
           <div class="list-item-actions">
-            <button class="btn btn-electric" type="button" data-action="participants" data-id="${event.id}">Участники</button>
-            <button class="btn btn-danger" type="button" data-action="event-delete" data-id="${event.id}">Удалить</button>
+            <button class="btn btn-electric" type="button" data-action="participants" data-id="${event.id}" aria-label="Участники события «${ui.escapeHtml(event.title)}»">Участники</button>
+            <button class="btn btn-danger" type="button" data-action="event-delete" data-id="${event.id}" aria-label="Удалить событие «${ui.escapeHtml(event.title)}»">Удалить</button>
           </div>
         </div>
       `).join("")
@@ -217,6 +225,13 @@
   function renderAdminUsers() {
     els.adminUsersBody.innerHTML = state.adminUsers.map((user) => {
       const isSelf = String(user.id) === String(state.user.id);
+      const previousRole = user.roles.includes("DepartmentAdmin")
+        ? "DepartmentAdmin"
+        : user.roles.includes("Organizer")
+          ? "Organizer"
+          : "Student";
+      const isBlocked = user.status === "Blocked";
+      const statusAction = isBlocked ? "Разблокировать" : "Заблокировать";
       return `
       <tr>
         <td>
@@ -225,16 +240,16 @@
         </td>
         <td>${ui.escapeHtml(user.groupName || "—")}</td>
         <td>
-          <select data-role-select="${user.id}" ${isSelf ? "disabled" : ""}>
+          <select data-role-select="${user.id}" data-previous-role="${previousRole}" aria-label="Роль пользователя ${ui.escapeHtml(user.displayName)}" ${isSelf ? "disabled" : ""}>
             ${["Student", "Organizer", "DepartmentAdmin"].map((role) => `
               <option value="${role}" ${user.roles.includes(role) ? "selected" : ""}>${roleLabelFor(role)}</option>
             `).join("")}
           </select>
         </td>
-        <td><span class="tag ${user.status === "Blocked" ? "tag-hot" : "tag-lime"}">${user.status === "Blocked" ? "Заблокирован" : "Активен"}</span></td>
+        <td><span class="tag ${isBlocked ? "tag-hot" : "tag-lime"}">${isBlocked ? "Заблокирован" : "Активен"}</span></td>
         <td>
-          <button class="btn ${user.status === "Blocked" ? "btn-lime" : "btn-danger"}" type="button" data-action="user-status" data-id="${user.id}" data-status="${user.status === "Blocked" ? "Active" : "Blocked"}" ${isSelf ? "disabled" : ""}>
-            ${user.status === "Blocked" ? "Разблокировать" : "Блокировать"}
+          <button class="btn ${isBlocked ? "btn-lime" : "btn-danger"}" type="button" data-action="user-status" data-id="${user.id}" data-status="${isBlocked ? "Active" : "Blocked"}" aria-label="${statusAction} пользователя ${ui.escapeHtml(user.displayName)}" ${isSelf ? "disabled" : ""}>
+            ${statusAction}
           </button>
         </td>
       </tr>
@@ -256,8 +271,8 @@
             <small>${ui.escapeHtml(event.organizer)} · ${ui.escapeHtml(ui.formatDate(event.startsAt))} · ${ui.escapeHtml(event.location)}</small>
           </div>
           <div class="list-item-actions">
-            <button class="btn btn-lime" type="button" data-action="moderate" data-id="${event.id}" data-status="Published">Опубликовать</button>
-            <button class="btn btn-danger" type="button" data-action="moderate" data-id="${event.id}" data-status="Rejected">Отклонить</button>
+            <button class="btn btn-lime" type="button" data-action="moderate" data-id="${event.id}" data-status="Published" aria-label="Опубликовать событие «${ui.escapeHtml(event.title)}»">Опубликовать</button>
+            <button class="btn btn-danger" type="button" data-action="moderate" data-id="${event.id}" data-status="Rejected" aria-label="Отклонить событие «${ui.escapeHtml(event.title)}»">Отклонить</button>
           </div>
         </div>
       `).join("")
@@ -308,7 +323,7 @@
     state.data = await api.get("/api/bootstrap");
     state.user = state.data.currentUser;
     if (!state.user) {
-      window.location.href = ui.loginUrl("/cabinet.html");
+      window.location.href = ui.loginUrl(`/cabinet.html${window.location.hash || ""}`);
       return;
     }
 
@@ -407,6 +422,9 @@
       }
 
       if (action === "team-delete") {
+        const request = state.myTeams.find((item) => item.id === id);
+        const label = request ? request.roleTag : "без названия";
+        if (!window.confirm(`Удалить анкету «${label}»? Она исчезнет со стены напарников.`)) return;
         await api.delete(`/api/team-requests/${id}`);
         ui.toast("Анкета удалена.");
         await loadAll();
@@ -420,6 +438,9 @@
       }
 
       if (action === "event-delete") {
+        const event = state.organizerEvents.find((item) => item.id === id);
+        const label = event ? event.title : "без названия";
+        if (!window.confirm(`Удалить событие «${label}»? Это действие нельзя отменить.`)) return;
         await api.delete(`/api/events/${id}`);
         ui.toast("Событие удалено.");
         await loadAll();
@@ -434,13 +455,25 @@
       }
 
       if (action === "moderate") {
+        if (button.dataset.status === "Rejected") {
+          const event = (state.data.events || []).find((item) => item.id === id);
+          const label = event ? event.title : "без названия";
+          if (!window.confirm(`Отклонить событие «${label}»? Организатор увидит отказ.`)) return;
+        }
         await api.patch(`/api/admin/events/${id}/moderate`, { status: button.dataset.status });
         ui.toast(button.dataset.status === "Published" ? "Событие опубликовано." : "Событие отклонено.");
         await loadAll();
       }
 
       if (action === "user-status") {
-        await api.patch(`/api/admin/users/${id}/status`, { status: button.dataset.status });
+        const userId = button.dataset.id;
+        const user = state.adminUsers.find((item) => String(item.id) === String(userId));
+        const label = user ? user.displayName : "без имени";
+        const blocking = button.dataset.status === "Blocked";
+        if (!window.confirm(blocking
+          ? `Заблокировать пользователя «${label}»? Он не сможет войти и записываться на события.`
+          : `Разблокировать пользователя «${label}»? Он снова сможет войти.`)) return;
+        await api.patch(`/api/admin/users/${encodeURIComponent(userId)}/status`, { status: button.dataset.status });
         ui.toast("Статус пользователя обновлён.");
         await loadAll();
       }
@@ -453,15 +486,25 @@
     const select = event.target.closest("[data-role-select]");
     if (!select || select.disabled) return;
     const target = state.adminUsers.find((user) => String(user.id) === select.dataset.roleSelect);
+    const previousRole = select.dataset.previousRole || "Student";
+    if (select.value === previousRole) return;
     if (target && String(target.id) === String(state.user.id)) {
+      select.value = previousRole;
       ui.toast("Свою роль менять нельзя.", true);
+      return;
+    }
+    const label = target ? target.displayName : "пользователя";
+    if (!window.confirm(`Сменить роль пользователя «${label}» на «${roleLabelFor(select.value)}»?`)) {
+      select.value = previousRole;
       return;
     }
     try {
       await api.patch(`/api/admin/users/${select.dataset.roleSelect}/role`, { role: select.value });
+      select.dataset.previousRole = select.value;
       ui.toast("Роль обновлена.");
       await loadAll();
     } catch (error) {
+      select.value = previousRole;
       ui.toast(error.message, true);
     }
   }
@@ -599,7 +642,7 @@
       showSection(window.location.hash.replace("#", "") || "overview");
     } catch (error) {
       if (error.status === 401) {
-        window.location.href = ui.loginUrl("/cabinet.html");
+        window.location.href = ui.loginUrl(`/cabinet.html${window.location.hash || ""}`);
         return;
       }
       ui.toast(error.message, true);

@@ -10,9 +10,24 @@
     }
   }
 
+  function networkError(error) {
+    if (error instanceof TypeError) {
+      return new ApiError("Не удалось связаться с сервером. Проверь соединение и попробуй ещё раз.");
+    }
+    return error;
+  }
+
+  async function fetchOrNetworkError(path, options) {
+    try {
+      return await fetch(path, options);
+    } catch (error) {
+      throw networkError(error);
+    }
+  }
+
   async function getCsrf(force) {
     if (!csrfToken || force) {
-      const response = await fetch("/api/auth/csrf", { credentials: "same-origin" });
+      const response = await fetchOrNetworkError("/api/auth/csrf", { credentials: "same-origin" });
       if (!response.ok) {
         throw new ApiError("Не удалось подготовить форму. Обнови страницу.", response.status);
       }
@@ -37,7 +52,7 @@
 
     opts.headers = headers;
 
-    const response = await fetch(path, opts);
+    const response = await fetchOrNetworkError(path, opts);
     const contentType = response.headers.get("content-type") || "";
     let data = null;
 
@@ -152,13 +167,17 @@
   function toast(message, isError) {
     const element = document.getElementById("toast");
     if (!element) return;
+    const error = Boolean(isError);
     element.textContent = message;
-    element.classList.toggle("is-error", Boolean(isError));
+    element.classList.toggle("is-error", error);
+    element.setAttribute("role", error ? "alert" : "status");
+    element.setAttribute("aria-live", error ? "assertive" : "polite");
+    element.setAttribute("aria-atomic", "true");
     element.classList.add("is-visible");
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => {
       element.classList.remove("is-visible");
-    }, 3200);
+    }, error ? 5000 : 3200);
   }
 
   function debounce(fn, wait) {

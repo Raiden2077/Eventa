@@ -607,7 +607,7 @@ p {
   margin-left: auto;
 }
 
-.mobile-auth-link {
+.site-nav .mobile-auth-link {
   display: none;
 }
 
@@ -2552,10 +2552,6 @@ p {
 
   .site-nav .nav-link {
     padding: 10px;
-  }
-
-  .site-nav .mobile-auth-link {
-    display: flex;
   }
 
   .nav-toggle {

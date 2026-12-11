@@ -219,7 +219,7 @@ p {
   text-align: center;
   text-decoration: none;
   text-transform: uppercase;
-  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background 160ms var(--ease-out);
 }
 
 .btn:hover {
@@ -232,17 +232,34 @@ p {
   box-shadow: 1px 1px 0 var(--ink);
 }
 
-.btn:focus-visible,
-.nav-link:focus-visible,
-.icon-btn:focus-visible,
-.seg-btn:focus-visible,
-.chip:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 3px solid var(--electric);
   outline-offset: 3px;
+}
+
+.wall-section :where(a, button, input, select, textarea, [tabindex]):focus-visible,
+.wall-panel :where(a, button, input, select, textarea, [tabindex]):focus-visible,
+.modal-head-electric :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--lime);
+}
+
+.wall-card :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--electric);
+}
+
+.modal-head:not(.modal-head-electric) :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--ink);
+}
+
+.cabinet-nav button:focus-visible,
+.auth-tab:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.cabinet-nav button.is-active:focus-visible,
+.auth-tab.is-active:focus-visible {
+  outline-color: var(--lime);
 }
 
 .btn-sm {
@@ -311,7 +328,7 @@ textarea:focus-visible {
   box-shadow: var(--shadow-sm);
   font-size: 18px;
   font-weight: 900;
-  transition: transform 160ms ease;
+  transition: transform 160ms var(--ease-out);
 }
 
 .icon-btn:hover {
@@ -319,21 +336,37 @@ textarea:focus-visible {
 }
 
 .ticker {
+  display: flex;
+  align-items: stretch;
   overflow: hidden;
   border-bottom: 3px solid var(--ink);
   background: var(--electric);
   color: var(--paper);
 }
 
+.ticker-viewport {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .ticker-track {
   display: flex;
+  flex: 0 0 auto;
   width: max-content;
   animation: marquee 32s linear infinite;
 }
 
+.ticker-track.is-paused {
+  animation-play-state: paused;
+}
+
 .ticker-item {
-  display: block;
-  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  padding: 4px 0;
   font-family: var(--font-display);
   font-size: 10px;
   font-weight: 700;
@@ -350,6 +383,43 @@ textarea:focus-visible {
   border-radius: var(--radius-pill);
   background: var(--lime);
   color: var(--ink);
+}
+
+.ticker-toggle {
+  display: grid;
+  flex: 0 0 46px;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-left: 3px solid var(--ink);
+  background: var(--lime);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ticker-toggle:hover {
+  background: var(--paper);
+}
+
+.ticker-toggle:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -6px;
+}
+
+.ticker-toggle .ticker-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.ticker-toggle .ticker-icon-play,
+.ticker-toggle[aria-pressed="true"] .ticker-icon-pause {
+  display: none;
+}
+
+.ticker-toggle[aria-pressed="true"] .ticker-icon-play {
+  display: block;
 }
 
 @keyframes marquee {
@@ -436,7 +506,7 @@ textarea:focus-visible {
   letter-spacing: 0.04em;
   text-decoration: none;
   text-transform: uppercase;
-  transition: background 160ms ease, color 160ms ease;
+  transition: background 160ms var(--ease-out), color 160ms var(--ease-out);
 }
 
 .nav-link:hover {
@@ -612,7 +682,7 @@ textarea:focus-visible {
   height: 7px;
   border-radius: 50%;
   background: var(--danger);
-  animation: pulse 1.8s ease-in-out infinite;
+  animation: pulse 1.8s ease-in-out 3;
 }
 
 @keyframes pulse {
@@ -742,7 +812,7 @@ textarea:focus-visible {
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
   background: var(--paper);
-  transition: background 180ms ease;
+  transition: background 180ms var(--ease-out);
 }
 
 .switch-thumb {
@@ -754,7 +824,7 @@ textarea:focus-visible {
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--paper-2);
-  transition: transform 180ms ease;
+  transition: transform 180ms var(--ease-out);
 }
 
 .switch input:checked + .switch-track {
@@ -861,7 +931,6 @@ textarea:focus-visible {
   border-radius: var(--radius-lg);
   background: var(--paper-2);
   box-shadow: var(--shadow);
-  animation: fadeIn var(--duration-slow) var(--ease-out) both;
   transition:
     transform var(--duration-base) var(--ease-out),
     box-shadow var(--duration-base) var(--ease-out);
@@ -1267,7 +1336,6 @@ textarea:focus-visible {
   color: var(--ink);
   box-shadow: 5px 5px 0 var(--electric);
   transform: rotate(-0.4deg);
-  animation: fadeIn var(--duration-slow) var(--ease-out) both;
   transition: transform var(--duration-base) var(--ease-out);
 }
 
@@ -1458,7 +1526,7 @@ textarea:focus-visible {
   padding: 20px;
   background: rgba(17, 17, 17, 0.62);
   backdrop-filter: blur(5px);
-  animation: fadeIn 160ms ease both;
+  animation: fadeIn 160ms var(--ease-out) both;
 }
 
 .modal-card {
@@ -2009,7 +2077,6 @@ textarea:focus-visible {
 
 .cabinet-section {
   display: none;
-  animation: fadeUp 220ms ease both;
 }
 
 .cabinet-section.is-active {
@@ -2275,11 +2342,6 @@ textarea:focus-visible {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 @media (max-width: 980px) {
   .hero {
     grid-template-columns: 1fr;
@@ -2305,8 +2367,9 @@ textarea:focus-visible {
     position: static;
     flex-direction: row;
     overflow-x: auto;
-    padding: 6px 20px 6px 6px;
+    padding: 10px 24px 10px 10px;
     scrollbar-width: thin;
+    scroll-padding-inline: 10px;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
     mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 16px), transparent 100%);
@@ -2520,4 +2583,17 @@ textarea:focus-visible {
     transition-duration: 0.001ms !important;
   }
 
+  .ticker-track {
+    animation: none !important;
+  }
+
+  .ticker-toggle {
+    display: none !important;
+  }
+
+  .live-pill::before {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

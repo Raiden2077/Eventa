@@ -14,11 +14,22 @@
 </head>
 <body class="page">
   <a class="skip-link" href="#afisha">Перейти к афише</a>
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились — начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
-      <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились — начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
+  <div class="ticker">
+    <div class="ticker-viewport">
+      <div class="ticker-track" aria-hidden="true">
+        <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились — начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
+        <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились — начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
+      </div>
     </div>
+    <button class="ticker-toggle" id="tickerToggle" type="button" aria-label="Пауза бегущей строки" aria-pressed="false">
+      <svg class="ticker-icon ticker-icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <rect x="3" y="2" width="3.5" height="12" rx="1"></rect>
+        <rect x="9.5" y="2" width="3.5" height="12" rx="1"></rect>
+      </svg>
+      <svg class="ticker-icon ticker-icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M4 2.5 13 8l-9 5.5z"></path>
+      </svg>
+    </button>
   </div>
 
   <header class="site-header">
@@ -130,10 +141,10 @@
           <span class="sr-only">Поиск по афише</span>
           <input id="afishaSearchInput" type="search" placeholder="Поиск по названию, месту или организатору..." autocomplete="off" />
         </label>
-        <span class="result-count" id="eventsCountLabel">Загружаем…</span>
+        <span class="result-count" id="eventsCountLabel" aria-live="polite" aria-atomic="true">Загружаем…</span>
       </div>
 
-      <div class="event-grid" id="eventsGrid" aria-live="polite" aria-busy="true"></div>
+      <div class="event-grid" id="eventsGrid" aria-busy="true"></div>
 
       <div class="empty hidden" id="eventsEmpty">
         <strong>Пусто, как в кошельке до стипендии.</strong>
@@ -165,7 +176,8 @@
             </label>
           </div>
 
-          <div class="wall-grid" id="wallGrid" aria-live="polite" aria-busy="true"></div>
+          <div class="wall-grid" id="wallGrid" aria-busy="true"></div>
+          <span class="sr-only" id="wallCountLabel" aria-live="polite" aria-atomic="true">Загружаем…</span>
           <div class="wall-empty hidden" id="wallEmpty">По этому фильтру стикеров пока нет. Повесь первый запрос или переключи вкладку.</div>
         </div>
       </div>

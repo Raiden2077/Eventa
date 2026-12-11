@@ -81,7 +81,13 @@
     });
 
     els.nav.querySelectorAll("[data-section]").forEach((button) => {
-      button.classList.toggle("is-active", button.dataset.section === name);
+      const active = button.dataset.section === name;
+      button.classList.toggle("is-active", active);
+      if (active) {
+        button.setAttribute("aria-current", "page");
+      } else {
+        button.removeAttribute("aria-current");
+      }
     });
 
     if (window.location.hash !== `#${name}`) {

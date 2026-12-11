@@ -23,6 +23,9 @@
     wallEmpty: document.getElementById("wallEmpty"),
     wallSearch: document.getElementById("wallSearchInput"),
     wallTabs: document.getElementById("wallTabs"),
+    wallCountLabel: document.getElementById("wallCountLabel"),
+    tickerTrack: document.querySelector(".ticker-track"),
+    tickerToggle: document.getElementById("tickerToggle"),
     eventModal: document.getElementById("eventModal"),
     eventModalTitle: document.getElementById("eventModalTitle"),
     eventModalTag: document.getElementById("eventModalTag"),
@@ -152,6 +155,7 @@
     if (els.eventsEmpty) els.eventsEmpty.classList.add("hidden");
     if (els.wallEmpty) els.wallEmpty.classList.add("hidden");
     if (els.eventsCountLabel) els.eventsCountLabel.textContent = "Загружаем…";
+    if (els.wallCountLabel) els.wallCountLabel.textContent = "Загружаем…";
     if (els.dataError) els.dataError.hidden = true;
     if (els.afisha) els.afisha.hidden = false;
     if (els.wall) els.wall.hidden = false;
@@ -169,6 +173,7 @@
     if (els.eventsEmpty) els.eventsEmpty.classList.add("hidden");
     if (els.wallEmpty) els.wallEmpty.classList.add("hidden");
     if (els.eventsCountLabel) els.eventsCountLabel.textContent = "Данные недоступны";
+    if (els.wallCountLabel) els.wallCountLabel.textContent = "Данные недоступны";
     if (els.afisha) els.afisha.hidden = true;
     if (els.wall) els.wall.hidden = true;
     renderStatsUnavailable();
@@ -188,7 +193,7 @@
     if (!els.categoryFilters || !state.data) return;
     const categories = ["ВСЕ"].concat(state.data.categories || []);
     els.categoryFilters.innerHTML = categories.map((category) => `
-      <button class="chip ${state.category === category ? "is-active" : ""}" type="button" data-category="${ui.escapeHtml(category)}">
+      <button class="chip ${state.category === category ? "is-active" : ""}" type="button" data-category="${ui.escapeHtml(category)}" aria-pressed="${state.category === category ? "true" : "false"}">
         ${ui.escapeHtml(category)}
       </button>
     `).join("");
@@ -263,6 +268,9 @@
   function renderWall() {
     if (!els.wallGrid || !state.data) return;
     const requests = (state.data.teamRequests || []).filter(wallMatches);
+    if (els.wallCountLabel) {
+      els.wallCountLabel.textContent = `${requests.length} ${plural(requests.length, "анкета", "анкеты", "анкет")}`;
+    }
     els.wallEmpty.classList.toggle("hidden", requests.length > 0);
     els.wallGrid.innerHTML = requests.map((request) => {
       const telegram = String(request.telegram || "").replace(/^@/, "");
@@ -451,11 +459,19 @@
     }
 
     try {
+      const modalWasOpen = !els.eventModal.classList.contains("hidden");
       await api.post(`/api/events/${eventId}/going`);
       ui.toast("Отметка обновлена. Увидимся на движе!");
       await loadData();
-      if (!els.eventModal.classList.contains("hidden")) {
+      if (modalWasOpen) {
         openEventModal(eventId);
+        const freshTrigger = els.eventsGrid.querySelector(`[data-action="details"][data-id="${eventId}"]`);
+        if (freshTrigger) els.eventModal._returnFocus = freshTrigger;
+        const modalButton = els.eventModalBody.querySelector(`[data-action="going"][data-id="${eventId}"]`);
+        if (modalButton) modalButton.focus({ preventScroll: true });
+      } else {
+        const gridButton = els.eventsGrid.querySelector(`[data-action="going"][data-id="${eventId}"]`);
+        if (gridButton) requestAnimationFrame(() => gridButton.focus({ preventScroll: true }));
       }
     } catch (error) {
       ui.toast(error.message, true);
@@ -479,7 +495,9 @@
 
   function openModal(modal) {
     if (!modal) return;
-    modal._returnFocus = document.activeElement;
+    if (modal.classList.contains("hidden")) {
+      modal._returnFocus = document.activeElement;
+    }
     modal.classList.remove("hidden");
     document.body.classList.add("modal-open");
     setBackgroundInert(true);
@@ -550,7 +568,11 @@
         const chip = event.target.closest("[data-category]");
         if (!chip) return;
         state.category = chip.dataset.category;
-        renderCategories();
+        els.categoryFilters.querySelectorAll("[data-category]").forEach((button) => {
+          const active = button.dataset.category === state.category;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", active ? "true" : "false");
+        });
         renderEvents();
       });
     }
@@ -683,6 +705,7 @@
       els.navToggle.addEventListener("click", () => {
         const open = els.siteNav.classList.toggle("is-open");
         els.navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        els.navToggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
       });
     }
 
@@ -690,8 +713,17 @@
       link.addEventListener("click", () => {
         els.siteNav.classList.remove("is-open");
         els.navToggle.setAttribute("aria-expanded", "false");
+        els.navToggle.setAttribute("aria-label", "Открыть меню");
       });
     });
+
+    if (els.tickerToggle && els.tickerTrack) {
+      els.tickerToggle.addEventListener("click", () => {
+        const paused = els.tickerTrack.classList.toggle("is-paused");
+        els.tickerToggle.setAttribute("aria-pressed", paused ? "true" : "false");
+        els.tickerToggle.setAttribute("aria-label", paused ? "Запустить бегущую строку" : "Пауза бегущей строки");
+      });
+    }
   }
 
   async function retryLoad() {

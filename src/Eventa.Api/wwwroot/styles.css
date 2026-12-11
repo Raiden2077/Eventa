@@ -1664,10 +1664,11 @@ textarea:focus-visible {
 
 .auth-aside h1 {
   margin-bottom: var(--space-3);
+  max-width: 100%;
   font-family: var(--font-display);
-  font-size: clamp(30px, 4vw, 48px);
+  font-size: clamp(28px, 3vw, 36px);
   font-weight: 900;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.06em;
   line-height: 0.98;
   text-transform: uppercase;
 }

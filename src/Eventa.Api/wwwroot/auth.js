@@ -187,7 +187,7 @@
     const email = document.getElementById("registerEmail");
     const password = document.getElementById("registerPassword");
     const valid = validateRules([
-      [name, name.value.trim().length >= 2, "Введи имя — хотя бы 2 символа."],
+      [name, name.value.trim().length >= 2, "Введи имя: хотя бы 2 символа."],
       [group, Boolean(group.value.trim()), "Введи группу."],
       [course, Boolean(course.value), "Выбери курс."],
       [invite, Boolean(invite.value.trim()), "Введи инвайт-код."],
@@ -245,7 +245,7 @@
 
     hideMessages();
     const valid = validateRules([
-      [els.telegramName, els.telegramName.value.trim().length >= 2, "Введи имя — хотя бы 2 символа."],
+      [els.telegramName, els.telegramName.value.trim().length >= 2, "Введи имя: хотя бы 2 символа."],
       [els.telegramGroup, Boolean(els.telegramGroup.value.trim()), "Введи группу."],
       [els.telegramCourse, Boolean(els.telegramCourse.value), "Выбери курс."],
       [els.telegramInvite, Boolean(els.telegramInvite.value.trim()), "Введи инвайт-код."]

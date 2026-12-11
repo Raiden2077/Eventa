@@ -230,7 +230,7 @@ public static class EventaSeed
                 "Собираю стак на ночной лан по CS2. Нужен опорник Б и снайпер, без токсичности.",
                 "@egor_react_dev", TeamRequestStatus.Active, 1, "1deg", now.AddHours(-8)),
             NewTeamRequest(events[2], student, "Центровой 192 см",
-                "Не хватает третьего на стритбол 3×3 в воскресенье. Главное — прийти вовремя!",
+                "Не хватает третьего на стритбол 3×3 в воскресенье. Главное, прийти вовремя!",
                 "@dimon_backend", TeamRequestStatus.Active, 0, "-1deg", now.AddHours(-6)),
             NewTeamRequest(events[4], lera, "Питчер и аналитик",
                 "Умею считать юнит-экономику и красиво говорить со сцены. Ищу технаря в пару под грант.",

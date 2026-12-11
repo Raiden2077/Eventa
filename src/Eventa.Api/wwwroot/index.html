@@ -4,11 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F5F3EB" />
-  <meta name="description" content="Eventa — афиша мероприятий кафедры, поиск напарников и кабинет организатора." />
-  <title>EVENTA — все движи кампуса в одном месте</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <meta name="color-scheme" content="light" />
+  <meta name="description" content="Eventa: афиша мероприятий кафедры, поиск напарников и кабинет организатора." />
+  <title>EVENTA: все движи кампуса в одном месте</title>
+  <link rel="canonical" href="/" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <!-- TODO: после появления боевого домена добавить absolute canonical и og:url. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:site_name" content="EVENTA" />
+  <meta property="og:title" content="EVENTA: все движи кампуса в одном месте" />
+  <meta property="og:description" content="Афиша мероприятий кафедры, поиск напарников и кабинет организатора." />
+  <meta property="og:image" content="/og-cover.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Eventa: все движи кампуса" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="EVENTA: все движи кампуса в одном месте" />
+  <meta name="twitter:description" content="Афиша мероприятий кафедры, поиск напарников и кабинет организатора." />
+  <meta name="twitter:image" content="/og-cover.png" />
+  <meta name="twitter:image:alt" content="Eventa: все движи кампуса" />
+  <link rel="preload" href="/fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
@@ -17,78 +37,11 @@
     <div class="noscript">Для работы Eventa нужен JavaScript. Включи его или открой сайт в современном браузере.</div>
   </noscript>
   <a class="skip-link" href="#afisha">Перейти к афише</a>
-  <svg class="svg-sprite" aria-hidden="true" focusable="false">
-    <symbol id="cover-hackathon" viewBox="0 0 320 180">
-      <rect width="320" height="180" fill="#111111"></rect>
-      <g stroke="#5500ff" stroke-width="1.5" opacity="0.5">
-        <path d="M0 30h320M0 60h320M0 90h320M0 120h320M0 150h320"></path>
-        <path d="M30 0v180M60 0v180M90 0v180M120 0v180M150 0v180M180 0v180M210 0v180M240 0v180M270 0v180M300 0v180"></path>
-      </g>
-      <rect x="34" y="34" width="132" height="92" fill="#ccff00" stroke="#f5f3eb" stroke-width="3"></rect>
-      <path d="M52 56h22M52 70h42M52 84h30M52 98h18" stroke="#111111" stroke-width="5"></path>
-      <path d="M196 42l-22 32h19l-9 36 38-47h-22l12-21z" fill="#5500ff" stroke="#f5f3eb" stroke-width="3"></path>
-      <circle cx="266" cy="48" r="14" fill="#ccff00"></circle>
-      <path d="M238 92h52M238 106h32M238 120h44" stroke="#f5f3eb" stroke-width="4"></path>
-    </symbol>
-    <symbol id="cover-party" viewBox="0 0 320 180">
-      <rect width="320" height="180" fill="#5500ff"></rect>
-      <path d="M-20 124c44-42 82 22 126-12s70 18 116-8 68 8 118-10v86H-20z" fill="#ccff00"></path>
-      <path d="M-20 148c52-26 88 14 132-8s78 12 120-4 62 4 108-6v50H-20z" fill="#f5f3eb"></path>
-      <circle cx="74" cy="54" r="22" fill="#f5f3eb"></circle>
-      <circle cx="74" cy="54" r="9" fill="#111111"></circle>
-      <path d="M156 32c18 0 32 14 32 32s-14 32-32 32-32-14-32-32 14-32 32-32z" fill="none" stroke="#ccff00" stroke-width="6"></path>
-      <path d="M222 42l20 20-20 20M262 42l20 20-20 20" fill="none" stroke="#f5f3eb" stroke-width="6" stroke-linecap="round"></path>
-    </symbol>
-    <symbol id="cover-sport" viewBox="0 0 320 180">
-      <rect width="320" height="180" fill="#ccff00"></rect>
-      <path d="M-10 22h340M-10 158h340M24 -10v200M296 -10v200" stroke="#111111" stroke-width="3" opacity="0.28"></path>
-      <circle cx="160" cy="90" r="46" fill="none" stroke="#111111" stroke-width="5"></circle>
-      <path d="M114 90h92M160 44v92M126 56c34 24 34 44 0 68M194 56c-34 24-34 44 0 68" fill="none" stroke="#111111" stroke-width="3"></path>
-      <circle cx="160" cy="90" r="17" fill="#5500ff" stroke="#111111" stroke-width="4"></circle>
-      <path d="M42 42l22 22M256 42l-22 22M42 138l22-22M256 138l-22-22" stroke="#5500ff" stroke-width="7" stroke-linecap="round"></path>
-    </symbol>
-    <symbol id="cover-science" viewBox="0 0 320 180">
-      <rect width="320" height="180" fill="#f5f3eb"></rect>
-      <g stroke="#5500ff" stroke-width="1.5" opacity="0.35">
-        <path d="M0 36h320M0 72h320M0 108h320M0 144h320"></path>
-        <path d="M40 0v180M80 0v180M120 0v180M160 0v180M200 0v180M240 0v180M280 0v180"></path>
-      </g>
-      <circle cx="104" cy="86" r="38" fill="none" stroke="#111111" stroke-width="4"></circle>
-      <ellipse cx="104" cy="86" rx="56" ry="20" fill="none" stroke="#111111" stroke-width="3" transform="rotate(32 104 86)"></ellipse>
-      <ellipse cx="104" cy="86" rx="56" ry="20" fill="none" stroke="#111111" stroke-width="3" transform="rotate(-32 104 86)"></ellipse>
-      <circle cx="104" cy="86" r="8" fill="#5500ff"></circle>
-      <path d="M196 46h72M196 64h48M196 82h60M196 100h36M196 118h66M196 136h28" stroke="#111111" stroke-width="4"></path>
-      <path d="M214 24l14 14M228 24l-14 14" stroke="#5500ff" stroke-width="4" stroke-linecap="round"></path>
-    </symbol>
-    <symbol id="cover-cinema" viewBox="0 0 320 180">
-      <rect width="320" height="180" fill="#111111"></rect>
-      <rect x="28" y="28" width="264" height="124" fill="#f5f3eb" stroke="#5500ff" stroke-width="5"></rect>
-      <rect x="48" y="48" width="66" height="46" fill="#5500ff"></rect>
-      <rect x="126" y="48" width="66" height="46" fill="#ccff00"></rect>
-      <rect x="204" y="48" width="66" height="46" fill="#5500ff"></rect>
-      <rect x="48" y="106" width="66" height="26" fill="#ccff00"></rect>
-      <rect x="126" y="106" width="66" height="26" fill="#5500ff"></rect>
-      <rect x="204" y="106" width="66" height="26" fill="#ccff00"></rect>
-      <g fill="#111111">
-        <circle cx="40" cy="40" r="4"></circle><circle cx="40" cy="66" r="4"></circle><circle cx="40" cy="92" r="4"></circle><circle cx="40" cy="118" r="4"></circle><circle cx="40" cy="144" r="4"></circle>
-        <circle cx="280" cy="40" r="4"></circle><circle cx="280" cy="66" r="4"></circle><circle cx="280" cy="92" r="4"></circle><circle cx="280" cy="118" r="4"></circle><circle cx="280" cy="144" r="4"></circle>
-      </g>
-    </symbol>
-    <symbol id="cover-volunteer" viewBox="0 0 320 180">
-      <rect width="320" height="180" fill="#5500ff"></rect>
-      <circle cx="72" cy="52" r="18" fill="#ccff00"></circle>
-      <circle cx="112" cy="38" r="12" fill="#f5f3eb"></circle>
-      <circle cx="246" cy="54" r="16" fill="#f5f3eb"></circle>
-      <path d="M42 138c8-34 34-50 62-50 20 0 34 10 46 26 10-16 24-26 44-26 30 0 54 18 62 50" fill="none" stroke="#ccff00" stroke-width="10" stroke-linecap="round"></path>
-      <path d="M60 146c22-18 48-26 78-26 26 0 48 8 70 26" fill="none" stroke="#f5f3eb" stroke-width="7" stroke-linecap="round"></path>
-      <path d="M160 54v28M146 68h28" stroke="#ccff00" stroke-width="7" stroke-linecap="round"></path>
-    </symbol>
-  </svg>
   <div class="ticker">
     <div class="ticker-viewport">
       <div class="ticker-track" aria-hidden="true">
-        <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились — начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
-        <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились — начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
+        <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились, начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
+        <span class="ticker-item"><b>LIVE // КАМПУС</b> пары закончились, начинается движ • ищем бэкендера до утра • вписка на хакатон • кто в качалку после лаб? • никакой душноты •</span>
       </div>
     </div>
     <button class="ticker-toggle" id="tickerToggle" type="button" aria-label="Пауза бегущей строки" aria-pressed="false">
@@ -141,7 +94,7 @@
           В ОДНОМ МЕСТЕ
         </h1>
         <p class="hero-sub">
-          Забудь про рассылки старост и 50 мёртвых чатов. Хакатоны, квартирники, спорт и поиск тиммейтов — на одной живой стене.
+          Забудь про рассылки старост и 50 мёртвых чатов. Хакатоны, квартирники, спорт и поиск тиммейтов: на одной живой стене.
         </p>
 
         <form class="searchbar" id="heroSearchForm" role="search">
@@ -157,7 +110,7 @@
 
         <div class="hero-note">
           <span>Бесплатно для студентов</span>
-          <span>Одна кафедра — один движ</span>
+          <span>Одна кафедра, один движ</span>
         </div>
       </div>
 
@@ -186,7 +139,7 @@
       <div class="data-error">
         <span class="eyebrow eyebrow-light">связь потеряна</span>
         <h2 id="dataErrorTitle" tabindex="-1">Не удалось загрузить кампус</h2>
-        <p>Проверь соединение и попробуй ещё раз. Данные не пропали — просто не доехали.</p>
+        <p>Проверь соединение и попробуй ещё раз. Данные не пропали, просто не доехали.</p>
         <button type="button" id="retryLoad" class="btn btn-electric">Повторить</button>
       </div>
     </section>
@@ -284,7 +237,7 @@
     <div class="container footer-inner">
       <div>
         <strong>EVENTA // СДЕЛАНО СТУДЕНТАМИ ДЛЯ СТУДЕНТОВ</strong>
-        <p>Живой MVP кафедры: события, участие, команды и аналитика в одном месте.</p>
+        <p>Живой проект кафедры: события, участие, команды и аналитика в одном месте.</p>
       </div>
       <div class="footer-actions">
         <a class="btn btn-ghost btn-sm" href="/login.html">Войти</a>

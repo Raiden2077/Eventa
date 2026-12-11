@@ -122,7 +122,7 @@
 
   function renderStatsUnavailable() {
     statElements().forEach((element) => {
-      element.textContent = "—";
+      element.textContent = "нет";
       element.classList.remove("is-loading");
       element.removeAttribute("aria-hidden");
     });
@@ -211,21 +211,6 @@
     return true;
   }
 
-  function coverKey(category) {
-    const value = String(category || "").toLowerCase();
-    if (value.includes("хакатон")) return "hackathon";
-    if (value.includes("тус") || value.includes("клуб")) return "party";
-    if (value.includes("спорт")) return "sport";
-    if (value.includes("лекц") || value.includes("наук")) return "science";
-    if (value.includes("кино")) return "cinema";
-    if (value.includes("волонт")) return "volunteer";
-    return "party";
-  }
-
-  function eventCover(category) {
-    return `<svg class="event-cover" viewBox="0 0 320 180" aria-hidden="true" focusable="false"><use href="#cover-${coverKey(category)}"></use></svg>`;
-  }
-
   function renderEvents() {
     if (!els.eventsGrid || !state.data) return;
     const events = (state.data.events || []).filter(eventMatches);
@@ -245,7 +230,6 @@
 
       return `
         <article class="event-card" data-event-id="${event.id}">
-          ${eventCover(event.category)}
           <div class="event-card-top">
             <div class="event-date">${ui.escapeHtml(ui.formatDay(event.startsAt))}<small>${ui.escapeHtml(ui.formatTime(event.startsAt))}</small></div>
             <span class="event-category">${ui.escapeHtml(event.category)}</span>
@@ -256,7 +240,7 @@
             <span>${ui.icon("pin")}${ui.escapeHtml(event.location)}</span>
             <span>${ui.icon("user")}${ui.escapeHtml(event.organizer)}</span>
           </div>
-          <p class="event-desc">${ui.escapeHtml(event.description || "Без описания — приходи и узнаешь.")}</p>
+          <p class="event-desc">${ui.escapeHtml(event.description || "Без описания: приходи и узнаешь.")}</p>
           <div class="event-tags">${teamTag}</div>
           <div class="event-footer">
             <span class="event-going">${event.goingCount} ${plural(event.goingCount, "идёт", "идут", "идут")}${event.checkedInCount ? ` · ${event.checkedInCount} пришли` : ""}</span>

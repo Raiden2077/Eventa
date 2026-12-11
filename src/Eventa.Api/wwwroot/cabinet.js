@@ -60,7 +60,7 @@
   }
 
   function roleLabel() {
-    if (!state.user) return "—";
+    if (!state.user) return "нет";
     if (isAdmin()) return "Админ";
     if (state.user.roles.includes("Organizer")) return "Организатор";
     return "Студент";
@@ -77,7 +77,7 @@
     if (fallback) {
       name = "overview";
       ui.toast(
-        roleRestricted ? "Этот раздел недоступен для твоей роли." : "Такого раздела нет — открыли обзор.",
+        roleRestricted ? "Этот раздел недоступен для твоей роли." : "Такого раздела нет, открыли обзор.",
         true
       );
     }
@@ -197,7 +197,7 @@
             </div>
           `;
         }).join("")
-      : `<p class="field-hint">У тебя пока нет анкет на стене. Повесь стикер — тебя найдут.</p>`;
+      : `<p class="field-hint">У тебя пока нет анкет на стене. Повесь стикер: тебя найдут.</p>`;
   }
 
   function renderOrganizerEvents() {
@@ -214,7 +214,7 @@
           </div>
         </div>
       `).join("")
-      : `<p class="field-hint">У тебя пока нет своих событий. Создай первое — это займёт минуту.</p>`;
+      : `<p class="field-hint">У тебя пока нет своих событий. Создай первое: это займёт минуту.</p>`;
 
     const options = state.organizerEvents
       .map((event) => `<option value="${event.id}">${ui.escapeHtml(event.title)} · ${ui.escapeHtml(ui.formatDate(event.startsAt, { full: true }))}</option>`)
@@ -259,7 +259,7 @@
           <strong>${ui.escapeHtml(user.displayName)}</strong>${isSelf ? ' <span class="tag tag-lime">это ты</span>' : ""}
           <br /><small>${ui.escapeHtml(user.email)}</small>
         </td>
-        <td data-label="Группа">${ui.escapeHtml(user.groupName || "—")}</td>
+        <td data-label="Группа">${ui.escapeHtml(user.groupName || "нет")}</td>
         <td data-label="Роль">
           <select data-role-select="${user.id}" data-previous-role="${previousRole}" aria-label="Роль пользователя ${ui.escapeHtml(user.displayName)}" ${isSelf ? "disabled" : ""}>
             ${["Student", "Organizer", "DepartmentAdmin"].map((role) => `
@@ -343,8 +343,8 @@
     const fields = [
       ["Имя", state.user.displayName],
       ["Email", state.user.email],
-      ["Группа", state.user.groupName || "—"],
-      ["Курс", state.user.course ? `${state.user.course} курс` : "—"],
+      ["Группа", state.user.groupName || "нет"],
+      ["Курс", state.user.course ? `${state.user.course} курс` : "нет"],
       ["Роль", roleLabel()],
       ["Telegram", state.user.telegramUsername ? `@${state.user.telegramUsername.replace(/^@/, "")}` : "не привязан"]
     ];

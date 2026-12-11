@@ -93,6 +93,7 @@
       try {
         return await request("/api/auth/me");
       } catch (error) {
+        // 401 здесь ожидаем: на публичной странице и экране входа пользователя может не быть.
         if (error instanceof ApiError && error.status === 401) {
           return null;
         }
@@ -129,9 +130,9 @@
   }
 
   function formatDate(value, options) {
-    if (!value) return "—";
+    if (!value) return "нет";
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "—";
+    if (Number.isNaN(date.getTime())) return "нет";
 
     if (options && options.full) {
       const pad = (part) => String(part).padStart(2, "0");
@@ -151,7 +152,7 @@
   }
 
   function formatDay(value) {
-    if (!value) return "—";
+    if (!value) return "нет";
     const date = new Date(value);
     const today = new Date();
     const tomorrow = new Date(today);

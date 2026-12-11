@@ -94,6 +94,10 @@
       history.replaceState(null, "", `#${name}`);
     }
 
+    if (name === "create") {
+      setCreateMin();
+    }
+
     if (name === "organizer" && state.organizerEvents.length === 0) {
       loadOrganizer().catch((error) => ui.toast(error.message, true));
     }
@@ -240,20 +244,20 @@
       const statusAction = isBlocked ? "Разблокировать" : "Заблокировать";
       return `
       <tr>
-        <td>
+        <td data-label="Студент">
           <strong>${ui.escapeHtml(user.displayName)}</strong>${isSelf ? ' <span class="tag tag-lime">это ты</span>' : ""}
           <br /><small>${ui.escapeHtml(user.email)}</small>
         </td>
-        <td>${ui.escapeHtml(user.groupName || "—")}</td>
-        <td>
+        <td data-label="Группа">${ui.escapeHtml(user.groupName || "—")}</td>
+        <td data-label="Роль">
           <select data-role-select="${user.id}" data-previous-role="${previousRole}" aria-label="Роль пользователя ${ui.escapeHtml(user.displayName)}" ${isSelf ? "disabled" : ""}>
             ${["Student", "Organizer", "DepartmentAdmin"].map((role) => `
               <option value="${role}" ${user.roles.includes(role) ? "selected" : ""}>${roleLabelFor(role)}</option>
             `).join("")}
           </select>
         </td>
-        <td><span class="tag ${isBlocked ? "tag-hot" : "tag-lime"}">${isBlocked ? "Заблокирован" : "Активен"}</span></td>
-        <td>
+        <td data-label="Статус"><span class="tag ${isBlocked ? "tag-hot" : "tag-lime"}">${isBlocked ? "Заблокирован" : "Активен"}</span></td>
+        <td data-label="Действия">
           <button class="btn ${isBlocked ? "btn-lime" : "btn-danger"}" type="button" data-action="user-status" data-id="${user.id}" data-status="${isBlocked ? "Active" : "Blocked"}" aria-label="${statusAction} пользователя ${ui.escapeHtml(user.displayName)}" ${isSelf ? "disabled" : ""}>
             ${statusAction}
           </button>
@@ -370,16 +374,113 @@
     renderParticipants();
   }
 
-  async function submitCreateEvent(event) {
-    event.preventDefault();
-    const startsAt = document.getElementById("createStartsAt").value;
-    if (!startsAt) {
-      ui.toast("Укажи дату и время.", true);
-      return;
+  function setFieldError(field, message) {
+    if (!field) return;
+    const wrapper = field.closest(".field");
+    if (!wrapper) return;
+    const errorId = `${field.id}-error`;
+    let error = document.getElementById(errorId);
+    if (!error) {
+      error = document.createElement("span");
+      error.id = errorId;
+      error.className = "field-error";
+      wrapper.appendChild(error);
+    }
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", errorId);
+    error.textContent = message;
+  }
+
+  function clearFieldError(field) {
+    if (!field || !field.id) return;
+    const error = document.getElementById(`${field.id}-error`);
+    if (error) error.remove();
+    field.removeAttribute("aria-invalid");
+    if (field.getAttribute("aria-describedby") === `${field.id}-error`) {
+      field.removeAttribute("aria-describedby");
+    }
+  }
+
+  function setCreateMin() {
+    const input = document.getElementById("createStartsAt");
+    if (!input) return;
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    input.min = now.toISOString().slice(0, 16);
+  }
+
+  function validateCreateForm() {
+    const fields = {
+      title: document.getElementById("createTitle"),
+      category: els.createCategory,
+      startsAt: document.getElementById("createStartsAt"),
+      capacity: document.getElementById("createCapacity"),
+      location: document.getElementById("createLocation")
+    };
+    Object.values(fields).forEach(clearFieldError);
+
+    const firstInvalid = [];
+    if (fields.title.value.trim().length < 3) {
+      setFieldError(fields.title, "Название должно быть не короче 3 символов.");
+      firstInvalid.push(fields.title);
+    }
+    if (!fields.category.value) {
+      setFieldError(fields.category, "Выбери категорию события.");
+      firstInvalid.push(fields.category);
+    }
+    if (!fields.startsAt.value) {
+      setFieldError(fields.startsAt, "Укажи дату и время.");
+      firstInvalid.push(fields.startsAt);
+    } else if (new Date(fields.startsAt.value).getTime() <= Date.now()) {
+      setFieldError(fields.startsAt, "Дата события уже прошла.");
+      firstInvalid.push(fields.startsAt);
+    }
+    if (fields.location.value.trim().length < 2) {
+      setFieldError(fields.location, "Укажи место проведения.");
+      firstInvalid.push(fields.location);
+    }
+    if (fields.capacity.value) {
+      const capacity = Number(fields.capacity.value);
+      if (!Number.isInteger(capacity) || capacity <= 0 || capacity > 5000) {
+        setFieldError(fields.capacity, "Количество мест должно быть от 1 до 5000.");
+        firstInvalid.push(fields.capacity);
+      }
     }
 
+    if (firstInvalid.length) {
+      firstInvalid[0].focus();
+      return false;
+    }
+    return true;
+  }
+
+  function mapCreateServerError(message) {
+    const fieldMap = [
+      ["назван", "createTitle"],
+      ["категор", "createCategory"],
+      ["дат", "createStartsAt"],
+      ["место", "createLocation"],
+      ["количеств", "createCapacity"]
+    ];
+    const match = fieldMap.find(([needle]) => message.toLowerCase().includes(needle));
+    if (match) {
+      const field = document.getElementById(match[1]);
+      setFieldError(field, message);
+      field.focus();
+      return;
+    }
+    ui.toast(message, true);
+  }
+
+  async function submitCreateEvent(event) {
+    event.preventDefault();
+    if (!validateCreateForm()) return;
+
+    const startsAt = document.getElementById("createStartsAt").value;
     const button = els.createForm.querySelector("button[type=submit]");
+    const originalLabel = button.textContent;
     button.disabled = true;
+    button.textContent = "Отправляем…";
     try {
       await api.post("/api/events", {
         title: document.getElementById("createTitle").value.trim(),
@@ -397,12 +498,14 @@
 
       ui.toast(isOrganizer() ? "Событие опубликовано." : "Событие отправлено на модерацию.");
       els.createForm.reset();
+      setCreateMin();
       await loadAll();
       showSection(isOrganizer() ? "organizer" : "my-events");
     } catch (error) {
-      ui.toast(error.message, true);
+      mapCreateServerError(error.message);
     } finally {
       button.disabled = false;
+      button.textContent = originalLabel;
     }
   }
 
@@ -620,6 +723,8 @@
     });
 
     els.createForm.addEventListener("submit", submitCreateEvent);
+    els.createForm.addEventListener("input", (event) => clearFieldError(event.target));
+    els.createForm.addEventListener("change", (event) => clearFieldError(event.target));
     els.organizerEventSelect.addEventListener("change", () => {
       loadParticipants(els.organizerEventSelect.value).catch((error) => ui.toast(error.message, true));
     });

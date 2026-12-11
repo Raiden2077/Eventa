@@ -42,6 +42,87 @@
     els.success.classList.add("hidden");
   }
 
+  function setFieldError(field, message) {
+    if (!field) return;
+    const wrapper = field.closest(".field");
+    if (!wrapper) return;
+    const errorId = `${field.id}-error`;
+    let error = document.getElementById(errorId);
+    if (!error) {
+      error = document.createElement("span");
+      error.id = errorId;
+      error.className = "field-error";
+      wrapper.appendChild(error);
+    }
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", errorId);
+    error.textContent = message;
+  }
+
+  function clearFieldError(field) {
+    if (!field || !field.id) return;
+    const error = document.getElementById(`${field.id}-error`);
+    if (error) error.remove();
+    field.removeAttribute("aria-invalid");
+    if (field.getAttribute("aria-describedby") === `${field.id}-error`) {
+      field.removeAttribute("aria-describedby");
+    }
+  }
+
+  function clearFormErrors(form) {
+    form.querySelectorAll(".field-error").forEach((error) => error.remove());
+    form.querySelectorAll('[aria-invalid="true"]').forEach((field) => {
+      field.removeAttribute("aria-invalid");
+      if (field.getAttribute("aria-describedby") === `${field.id}-error`) {
+        field.removeAttribute("aria-describedby");
+      }
+    });
+  }
+
+  function validateRules(rules) {
+    let firstInvalid = null;
+    [...new Set(rules.map(([field]) => field))].forEach(clearFieldError);
+    rules.forEach(([field, valid, message]) => {
+      if (!valid) {
+        setFieldError(field, message);
+        if (!firstInvalid) firstInvalid = field;
+      }
+    });
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return false;
+    }
+    return true;
+  }
+
+  function emailValid(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  }
+
+  function mapServerError(form, message, prefix) {
+    const lower = message.toLowerCase();
+    if (lower.includes("неверный email") || lower.includes("неверный пароль")) {
+      showError(message);
+      return;
+    }
+    const candidates = [
+      [/парол/, `${prefix}Password`],
+      [/email|почт/, `${prefix}Email`],
+      [/имя|имени/, `${prefix}Name`],
+      [/групп/, `${prefix}Group`],
+      [/курс/, `${prefix}Course`],
+      [/инвайт|код/, `${prefix}Invite`]
+    ];
+    const match = candidates.find(([pattern]) => pattern.test(lower));
+    const field = match ? document.getElementById(match[1]) : null;
+    if (field && form.contains(field)) {
+      setFieldError(field, message);
+      field.focus();
+      return;
+    }
+    showError(message);
+  }
+
   function setMode(mode) {
     const isRegister = mode === "register";
     els.loginTab.classList.toggle("is-active", !isRegister);
@@ -51,6 +132,9 @@
     els.loginForm.classList.toggle("hidden", isRegister);
     els.registerForm.classList.toggle("hidden", !isRegister);
     els.telegramCompleteForm.classList.add("hidden");
+    clearFormErrors(els.loginForm);
+    clearFormErrors(els.registerForm);
+    clearFormErrors(els.telegramCompleteForm);
     hideMessages();
   }
 
@@ -58,7 +142,7 @@
     if (!button) return;
     button.disabled = loading;
     if (!button.dataset.label) button.dataset.label = button.textContent;
-    button.textContent = loading ? "Подожди..." : button.dataset.label;
+    button.textContent = loading ? "Отправляем…" : button.dataset.label;
   }
 
   async function redirectAfterAuth() {
@@ -68,17 +152,27 @@
   async function onLogin(event) {
     event.preventDefault();
     hideMessages();
+    const email = document.getElementById("loginEmail");
+    const password = document.getElementById("loginPassword");
+    const valid = validateRules([
+      [email, emailValid(email.value.trim()), "Похоже, в email опечатка."],
+      [email, Boolean(email.value.trim()), "Введи email."],
+      [password, password.value.length >= 8, "Пароль должен быть не короче 8 символов."],
+      [password, Boolean(password.value), "Введи пароль."]
+    ]);
+    if (!valid) return;
+
     const button = els.loginForm.querySelector("button[type=submit]");
     setLoading(button, true);
     try {
       await api.post("/api/auth/login", {
-        email: document.getElementById("loginEmail").value.trim(),
-        password: document.getElementById("loginPassword").value,
+        email: email.value.trim(),
+        password: password.value,
         rememberMe: document.getElementById("loginRemember").checked
       });
       await redirectAfterAuth();
     } catch (error) {
-      showError(error.message);
+      mapServerError(els.loginForm, error.message, "login");
       setLoading(button, false);
     }
   }
@@ -86,20 +180,38 @@
   async function onRegister(event) {
     event.preventDefault();
     hideMessages();
+    const name = document.getElementById("registerName");
+    const group = document.getElementById("registerGroup");
+    const course = document.getElementById("registerCourse");
+    const invite = document.getElementById("registerInvite");
+    const email = document.getElementById("registerEmail");
+    const password = document.getElementById("registerPassword");
+    const valid = validateRules([
+      [name, name.value.trim().length >= 2, "Введи имя — хотя бы 2 символа."],
+      [group, Boolean(group.value.trim()), "Введи группу."],
+      [course, Boolean(course.value), "Выбери курс."],
+      [invite, Boolean(invite.value.trim()), "Введи инвайт-код."],
+      [email, emailValid(email.value.trim()), "Похоже, в email опечатка."],
+      [email, Boolean(email.value.trim()), "Введи email."],
+      [password, password.value.length >= 8, "Пароль должен быть не короче 8 символов."],
+      [password, Boolean(password.value), "Придумай пароль."]
+    ]);
+    if (!valid) return;
+
     const button = els.registerForm.querySelector("button[type=submit]");
     setLoading(button, true);
     try {
       await api.post("/api/auth/register", {
-        email: document.getElementById("registerEmail").value.trim(),
-        password: document.getElementById("registerPassword").value,
-        displayName: document.getElementById("registerName").value.trim(),
-        groupName: document.getElementById("registerGroup").value.trim(),
-        course: Number(document.getElementById("registerCourse").value),
-        inviteCode: document.getElementById("registerInvite").value.trim()
+        email: email.value.trim(),
+        password: password.value,
+        displayName: name.value.trim(),
+        groupName: group.value.trim(),
+        course: Number(course.value),
+        inviteCode: invite.value.trim()
       });
       await redirectAfterAuth();
     } catch (error) {
-      showError(error.message);
+      mapServerError(els.registerForm, error.message, "register");
       setLoading(button, false);
     }
   }
@@ -132,6 +244,14 @@
     }
 
     hideMessages();
+    const valid = validateRules([
+      [els.telegramName, els.telegramName.value.trim().length >= 2, "Введи имя — хотя бы 2 символа."],
+      [els.telegramGroup, Boolean(els.telegramGroup.value.trim()), "Введи группу."],
+      [els.telegramCourse, Boolean(els.telegramCourse.value), "Выбери курс."],
+      [els.telegramInvite, Boolean(els.telegramInvite.value.trim()), "Введи инвайт-код."]
+    ]);
+    if (!valid) return;
+
     const button = els.telegramCompleteForm.querySelector("button[type=submit]");
     setLoading(button, true);
     try {
@@ -143,7 +263,7 @@
       }));
       await redirectAfterAuth();
     } catch (error) {
-      showError(error.message);
+      mapServerError(els.telegramCompleteForm, error.message, "telegram");
       setLoading(button, false);
     }
   }
@@ -203,6 +323,17 @@
     els.loginForm.addEventListener("submit", onLogin);
     els.registerForm.addEventListener("submit", onRegister);
     els.telegramCompleteForm.addEventListener("submit", onTelegramComplete);
+
+    [els.loginForm, els.registerForm, els.telegramCompleteForm].forEach((form) => {
+      form.addEventListener("input", (event) => {
+        clearFieldError(event.target);
+        hideMessages();
+      });
+      form.addEventListener("change", (event) => {
+        clearFieldError(event.target);
+        hideMessages();
+      });
+    });
 
     if (params.get("mode") === "register") {
       setMode("register");
